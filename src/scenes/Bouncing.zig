@@ -117,22 +117,10 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             .gpa = gpa,
             .objects = world.items,
         }),
-        .camera = try .init(
-            50,
-            100,
-            .{
-                .image_width = 400,
-                .aspect_ratio = 16.0 / 9.0,
-            },
-            .{
-                .vfov = 20,
-                .look_from = .{ 13, 2, 3 },
-                .look_at = .{ 0, 0, 0 },
-                .vup = .{ 0, 1, 0 },
-            },
-            .{
+        .camera = try .init(.{
+            .focus = .{
                 .defocus_angle = 0.6,
             },
-        ),
+        }),
     };
 }

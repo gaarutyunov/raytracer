@@ -1,0 +1,53 @@
+const vec = @import("../vec.zig");
+const Material = @import("../material.zig").Material;
+const BoundingBox = @import("../BoundingBox.zig");
+const Ray = @import("../Ray.zig");
+const Interval = @import("../Interval.zig");
+const Hit = @import("../Hit.zig");
+const Plane = @import("Plane.zig");
+
+const Self = @This();
+
+pub const Options = struct {
+    q: vec.Point3,
+    u: vec.Vec3,
+    v: vec.Vec3,
+    r: f64,
+    material: Material,
+};
+
+plane: Plane,
+r: f64,
+
+pub fn init(options: Options) !Self {
+    return .{
+        .plane = .init(
+            options.q,
+            options.u,
+            options.v,
+            options.material,
+        ),
+        .r = options.r,
+    };
+}
+
+pub fn boundingBox(self: Self) BoundingBox {
+    return self.plane.boundingBox();
+}
+
+pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+    var rec, const alpha, const beta =
+        self.plane.hit(ray, ray_t) orelse return null;
+
+    rec.u, rec.v = self.isInterior(alpha, beta) orelse return null;
+
+    return rec;
+}
+
+fn isInterior(self: Self, a: f64, b: f64) ?struct { f64, f64 } {
+    if (@sqrt(a * a + b * b) < self.r) {
+        return .{ a, b };
+    }
+
+    return null;
+}

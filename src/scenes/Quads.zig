@@ -57,20 +57,17 @@ pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
 
     return .{
         .world = try .init(.list, .{ .objects = list.items }),
-        .camera = try .init(
-            50,
-            100,
-            .{
+        .camera = try .init(.{
+            .size = .{
                 .aspect_ratio = 1.0,
                 .image_width = 400,
             },
-            .{
+            .orientation = .{
                 .vfov = 80,
                 .look_from = .{ 0, 0, 9 },
                 .look_at = .{ 0, 0, 0 },
                 .vup = .{ 0, 1, 0 },
             },
-            .{},
-        ),
+        }),
     };
 }

@@ -3,10 +3,17 @@ const zigimg = @import("zigimg");
 const vec = @import("vec.zig");
 const Interval = @import("Interval.zig");
 const Noise = @import("noise.zig").Noise;
+const UnionInit = @import("utils.zig").UnionInit;
 
 pub const Texture = union(enum) {
     solid_color: struct {
         albedo: vec.Color,
+
+        pub const Options = struct { albedo: vec.Color };
+
+        pub fn init(options: Options) @This() {
+            return .{ .albedo = options.albedo };
+        }
 
         pub fn color(self: @This(), _: f64, _: f64, _: vec.Point3) vec.Color {
             return self.albedo;
@@ -16,6 +23,20 @@ pub const Texture = union(enum) {
         scale: f64,
         even: *const Texture,
         odd: *const Texture,
+
+        pub const Options = struct {
+            scale: f64,
+            even: *const Texture,
+            odd: *const Texture,
+        };
+
+        pub fn init(options: Options) @This() {
+            return .{
+                .scale = options.scale,
+                .even = options.even,
+                .odd = options.odd,
+            };
+        }
 
         pub fn color(self: @This(), u: f64, v: f64, p: vec.Point3) vec.Color {
             const iu: i64 = @trunc(@floor(u * 2.0 / self.scale));
@@ -32,6 +53,18 @@ pub const Texture = union(enum) {
         width: usize,
         height: usize,
         data: zigimg.color.PixelStorage,
+
+        pub const Options = struct { gpa: std.mem.Allocator, data: []const u8 };
+
+        pub fn init(options: Options) @This() {
+            const image: zigimg.Image = try .fromMemory(options.gpa, options.data);
+
+            return .{
+                .width = image.width,
+                .height = image.height,
+                .data = image.pixels,
+            };
+        }
 
         pub fn color(self: @This(), u: f64, v: f64, _: vec.Point3) vec.Color {
             const interval: Interval = .{ .min = 0, .max = 1 };
@@ -72,6 +105,15 @@ pub const Texture = union(enum) {
         generator: Noise,
         scale: f64,
 
+        pub const Options = struct { generator: Noise, scale: f64 };
+
+        pub fn init(options: Options) @This() {
+            return .{
+                .generator = options.generator,
+                .scale = options.scale,
+            };
+        }
+
         pub fn color(self: @This(), _: f64, _: f64, p: vec.Point3) vec.Color {
             const noise = self.generator.turbulence(p, 7);
             const modifier: vec.Vec3 = @splat(
@@ -80,6 +122,8 @@ pub const Texture = union(enum) {
             return vec.Color{ 0.5, 0.5, 0.5 } * modifier;
         }
     },
+
+    pub const init = UnionInit(Texture).init;
 
     pub fn initPerlin(rand: std.Random, scale: f64) Texture {
         return .{

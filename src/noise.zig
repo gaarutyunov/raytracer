@@ -1,5 +1,6 @@
 const std = @import("std");
 const vec = @import("vec.zig");
+const UnionInit = @import("utils.zig").UnionInit;
 
 const point_count = 256;
 
@@ -16,6 +17,20 @@ pub const Noise = union(enum) {
 
             break :blk perm;
         },
+
+        pub const Options = struct { rand: std.Random };
+
+        pub fn init(options: Options) @This() {
+            var perlin: @This() = .{};
+
+            for (0..point_count) |i| {
+                perlin.randvec[i] = vec.unit(vec.randomRange(options.rand, -1, 1));
+            }
+
+            perlin.permute(options.rand);
+
+            return perlin;
+        }
 
         pub fn generate(self: @This(), p: vec.Point3) f64 {
             const ijk = @floor(p);
@@ -86,6 +101,8 @@ pub const Noise = union(enum) {
             }
         }
     },
+
+    pub const init = UnionInit(Noise).init;
 
     pub fn initPerlin(rand: std.Random) Noise {
         var perlin: Noise = .{

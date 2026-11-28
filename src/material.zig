@@ -2,11 +2,25 @@ const Ray = @import("Ray.zig");
 const Texture = @import("texture.zig").Texture;
 const vec = @import("vec.zig");
 const std = @import("std");
+const UnionInit = @import("utils.zig").UnionInit;
 const Color = vec.Color;
 
 pub const Material = union(enum) {
     lambertian: struct {
         texture: Texture,
+
+        pub const Options = union(enum) { color: vec.Color, texture: Texture };
+
+        pub fn init(opts: Options) @This() {
+            return .{
+                .texture = switch (opts) {
+                    .color => |c| .{
+                        .solid_color = .{ .albedo = c },
+                    },
+                    .texture => |t| t,
+                },
+            };
+        }
 
         pub fn scatter(
             self: @This(),
@@ -27,6 +41,12 @@ pub const Material = union(enum) {
     metal: struct {
         albedo: Color,
         fuzz: f64,
+
+        pub const Options = struct { albedo: Color, fuzz: f64 };
+
+        pub fn init(options: Options) @This() {
+            return .{ .albedo = options.albedo, .fuzz = options.fuzz };
+        }
 
         pub fn scatter(
             self: @This(),
@@ -49,6 +69,18 @@ pub const Material = union(enum) {
     dielectric: struct {
         albedo: Color = .{ 1.0, 1.0, 1.0 },
         refraction_index: f64,
+
+        pub const Options = struct {
+            albedo: Color = .{ 1, 1, 1 },
+            refraction_index: f64,
+        };
+
+        pub fn init(options: Options) @This() {
+            return .{
+                .albedo = options.albedo,
+                .refraction_index = options.refraction_index,
+            };
+        }
 
         pub fn scatter(
             self: @This(),
@@ -81,6 +113,28 @@ pub const Material = union(enum) {
             return r0 + (1 - r0) * std.math.pow(f64, 1 - cosine, 5);
         }
     },
+    diffuse_light: struct {
+        texture: Texture,
+
+        pub const Options = union(enum) { color: vec.Color, texture: Texture };
+
+        pub fn init(opts: Options) @This() {
+            return .{
+                .texture = switch (opts) {
+                    .color => |c| .{
+                        .solid_color = .{ .albedo = c },
+                    },
+                    .texture => |t| t,
+                },
+            };
+        }
+
+        pub fn emit(self: @This(), u: f64, v: f64, p: @Vector(3, f64)) vec.Color {
+            return self.texture.color(u, v, p);
+        }
+    },
+
+    pub const init = UnionInit(Material).init;
 
     pub fn initLambertian(
         txt: union(enum) { color: vec.Color, texture: Texture },
@@ -97,6 +151,18 @@ pub const Material = union(enum) {
         };
     }
 
+    pub fn emit(
+        self: @This(),
+        u: f64,
+        v: f64,
+        p: vec.Point3,
+    ) vec.Color {
+        return switch (self) {
+            .diffuse_light => |s| s.emit(u, v, p),
+            inline else => .{ 0, 0, 0 },
+        };
+    }
+
     pub fn scatter(
         self: @This(),
         rand: std.Random,
@@ -104,6 +170,7 @@ pub const Material = union(enum) {
         rec: anytype,
     ) ?struct { Ray, Color } {
         return switch (self) {
+            .diffuse_light => null,
             inline else => |m| m.scatter(rand, r_in, rec),
         };
     }

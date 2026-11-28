@@ -90,12 +90,12 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
 
     var rec: Hit = .init(p, outward_normal, root, ray, self.material);
 
-    rec.u, rec.v = point_to_uv(outward_normal);
+    rec.u, rec.v = pointToUV(outward_normal);
 
     return rec;
 }
 
-fn point_to_uv(p: Point3) struct { f64, f64 } {
+fn pointToUV(p: Point3) struct { f64, f64 } {
     const theta = std.math.acos(-p[1]); // 𝜃=arccos(−𝑦)
     const phi = std.math.atan2(-p[2], p[0]) + std.math.pi; // 𝜙=atan2(−𝑧,𝑥)+𝜋
     return .{

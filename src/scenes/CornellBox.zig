@@ -1,0 +1,91 @@
+const std = @import("std");
+const Object = @import("../object.zig").Object;
+const Texture = @import("../texture.zig").Texture;
+const Material = @import("../material.zig").Material;
+const Camera = @import("../Camera.zig");
+const vec = @import("../vec.zig");
+const zigimg = @import("zigimg");
+
+const Self = @This();
+
+world: Object,
+camera: Camera,
+
+pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
+    _ = rand;
+
+    const red: Material = try .init(.lambertian, .{ .color = .{ 0.65, 0.05, 0.05 } });
+    const white: Material = try .init(.lambertian, .{ .color = .{ 0.73, 0.73, 0.73 } });
+    const green: Material = try .init(.lambertian, .{ .color = .{ 0.12, 0.45, 0.15 } });
+    const light: Material = try .init(.diffuse_light, .{ .color = .{ 15, 15, 15 } });
+
+    return .{
+        .world = try .init(.list, .{
+            .objects = &.{
+                try .init(.quad, .{
+                    .q = .{ 555, 0, 0 },
+                    .u = .{ 0, 555, 0 },
+                    .v = .{ 0, 0, 555 },
+                    .material = green,
+                }),
+                try .init(.quad, .{
+                    .q = .{ 0, 0, 0 },
+                    .u = .{ 0, 555, 0 },
+                    .v = .{ 0, 0, 555 },
+                    .material = red,
+                }),
+                try .init(.quad, .{
+                    .q = .{ 343, 554, 332 },
+                    .u = .{ -130, 0, 0 },
+                    .v = .{ 0, 0, -105 },
+                    .material = light,
+                }),
+                try .init(.quad, .{
+                    .q = .{ 0, 0, 0 },
+                    .u = .{ 555, 0, 0 },
+                    .v = .{ 0, 0, 555 },
+                    .material = white,
+                }),
+                try .init(.quad, .{
+                    .q = .{ 555, 555, 555 },
+                    .u = .{ -555, 0, 0 },
+                    .v = .{ 0, 0, -555 },
+                    .material = white,
+                }),
+                try .init(.quad, .{
+                    .q = .{ 0, 0, 555 },
+                    .u = .{ 555, 0, 0 },
+                    .v = .{ 0, 555, 0 },
+                    .material = white,
+                }),
+                try .init(.box, .{
+                    .gpa = gpa,
+                    .a = .{ 130, 0, 65 },
+                    .b = .{ 295, 165, 230 },
+                    .material = white,
+                }),
+                try .init(.box, .{
+                    .gpa = gpa,
+                    .a = .{ 265, 0, 295 },
+                    .b = .{ 430, 330, 460 },
+                    .material = white,
+                }),
+            },
+        }),
+        .camera = try .init(.{
+            .max_depth = 50,
+            .samples_per_pixel = 200,
+            .background_color = .{ 0, 0, 0 },
+            .size = .{
+                .image_width = 600,
+                .aspect_ratio = 1.0,
+            },
+            .orientation = .{
+                .look_from = .{ 278, 278, -800 },
+                .look_at = .{ 278, 278, 0 },
+                .vup = .{ 0, 1, 0 },
+                .vfov = 40,
+            },
+        }),
+    };
+}

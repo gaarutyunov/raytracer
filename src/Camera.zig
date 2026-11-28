@@ -10,6 +10,15 @@ const Color = vec.Color;
 
 const Self = @This();
 
+pub const Options = struct {
+    max_depth: u32 = 50,
+    samples_per_pixel: u32 = 100,
+    background_color: Color = .{ 0.7, 0.8, 1 },
+    size: Size = .{},
+    orientation: Orientation = .{},
+    focus: Focus = .{},
+};
+
 pub const Size = struct {
     aspect_ratio: f64 = 16.0 / 9.0,
     image_width: u32 = 400,
@@ -39,14 +48,15 @@ max_depth: u32,
 defocus_disc_u: Vec3,
 defocus_disc_v: Vec3,
 defocus_angle: f64,
+background_color: Color,
 
-pub fn init(
-    max_depth: u32,
-    samples_per_pixel: u32,
-    size: Size,
-    orientation: Orientation,
-    focus: Focus,
-) !Self {
+pub fn init(options: Options) !Self {
+    const size = options.size;
+    const orientation = options.orientation;
+    const focus = options.focus;
+    const max_depth = options.max_depth;
+    const samples_per_pixel = options.samples_per_pixel;
+
     const image_height: u32 = @max(1, @as(u32, @trunc(@as(f64, @floatFromInt(size.image_width)) / size.aspect_ratio)));
     const center = orientation.look_from;
 
@@ -83,6 +93,7 @@ pub fn init(
         .defocus_disc_u = u * @as(Vec3, @splat(defocus_radius)),
         .defocus_disc_v = v * @as(Vec3, @splat(defocus_radius)),
         .defocus_angle = focus.defocus_angle,
+        .background_color = options.background_color,
     };
 }
 
@@ -171,18 +182,20 @@ pub fn render(
 fn rayColor(self: Self, rand: std.Random, r: Ray, world: Object, depth: u32) Color {
     if (depth <= 0) return .{ 0, 0, 0 };
 
-    if (world.hit(r, .{ .min = 0.001, .max = std.math.inf(f64) })) |rec| {
-        if (rec.mat.scatter(rand, r, rec)) |srec| {
-            const scattered, const attenuation = srec;
-            return attenuation * self.rayColor(rand, scattered, world, depth - 1);
-        }
-        return .{ 0, 0, 0 };
-    }
-    const unit_dir = vec.unit(r.direction);
-    const a: Vec3 = @splat(0.5 * unit_dir[1] + 1.0);
+    const rec =
+        world.hit(r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
+        return self.background_color;
 
-    return (@as(Vec3, @splat(1.0)) - a) * Color{ 1.0, 1.0, 1.0 } +
-        a * Color{ 0.5, 0.7, 1.0 };
+    const color_from_emission = rec.mat.emit(rec.u, rec.v, rec.p);
+
+    const scattered, const attenuation =
+        rec.mat.scatter(rand, r, rec) orelse
+        return color_from_emission;
+
+    const color_from_scatter = attenuation *
+        self.rayColor(rand, scattered, world, depth - 1);
+
+    return color_from_emission + color_from_scatter;
 }
 
 fn getRay(self: Self, rand: std.Random, i: usize, j: usize) Ray {

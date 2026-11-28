@@ -5,149 +5,21 @@ const Hit = @import("Hit.zig");
 const Interval = @import("Interval.zig");
 const Material = @import("material.zig").Material;
 const BoundingBox = @import("BoundingBox.zig");
+const UnionInit = @import("utils.zig").UnionInit;
 const Point3 = vec.Point3;
 const Vec3 = vec.Vec3;
 
 pub const Object = union(enum) {
     sphere: @import("objects/Sphere.zig"),
     quad: @import("objects/Quad.zig"),
+    disk: @import("objects/Disk.zig"),
+    ring: @import("objects/Ring.zig"),
+    triangle: @import("objects/Triangle.zig"),
+    list: @import("objects/List.zig"),
+    tree: @import("objects/Tree.zig"),
+    box: @import("objects/Box.zig"),
 
-    list: struct {
-        const List = @This();
-
-        pub const Options = struct {
-            objects: []const Object,
-        };
-
-        objects: []const Object,
-        bbox: BoundingBox = .empty,
-
-        pub fn init(options: Options) !List {
-            var bbox: BoundingBox = .empty;
-
-            for (options.objects) |obj| {
-                bbox = .fromBoxes(bbox, obj.boundingBox());
-            }
-
-            return .{ .objects = options.objects, .bbox = bbox };
-        }
-
-        pub fn boundingBox(self: List) BoundingBox {
-            return self.bbox;
-        }
-
-        pub fn hit(self: List, ray: Ray, ray_t: Interval) ?Hit {
-            var rec: ?Hit = null;
-            var closest = ray_t.max;
-
-            for (self.objects) |elem| {
-                if (elem.hit(ray, .{ .min = ray_t.min, .max = closest })) |r| {
-                    closest = r.t;
-                    rec = r;
-                }
-            }
-
-            return rec;
-        }
-    },
-
-    tree: struct {
-        const Tree = @This();
-
-        pub const Options = struct {
-            gpa: std.mem.Allocator,
-            objects: []Object,
-        };
-
-        left: *Object,
-        right: *Object,
-        bbox: BoundingBox,
-
-        pub fn init(options: Options) !Tree {
-            const gpa = options.gpa;
-            var objects = options.objects;
-
-            var bbox: BoundingBox = .empty;
-            for (objects) |object| {
-                bbox = .fromBoxes(bbox, object.boundingBox());
-            }
-            const axis = bbox.longestAxis();
-
-            const left = try gpa.create(Object);
-            const right = try gpa.create(Object);
-
-            if (objects.len == 1) {
-                left.* = objects[0];
-                right.* = objects[0];
-            } else if (objects.len == 2) {
-                left.* = objects[0];
-                right.* = objects[1];
-            } else {
-                std.sort.pdq(Object, objects, SortContext{ .axis = axis }, compareTree);
-                const mid = objects.len / 2;
-                left.* = .{
-                    .tree = try Tree.init(.{
-                        .gpa = gpa,
-                        .objects = objects[0..mid],
-                    }),
-                };
-                right.* = .{
-                    .tree = try Tree.init(.{
-                        .gpa = gpa,
-                        .objects = objects[mid..],
-                    }),
-                };
-            }
-
-            return .{
-                .left = left,
-                .right = right,
-                .bbox = bbox,
-            };
-        }
-
-        const SortContext = struct {
-            axis: u32,
-        };
-
-        fn compareTree(ctx: SortContext, lhs: Object, rhs: Object) bool {
-            const l_axis_interval = lhs.boundingBox().axisInterval(ctx.axis);
-            const r_axis_interval = rhs.boundingBox().axisInterval(ctx.axis);
-
-            return l_axis_interval.min < r_axis_interval.min;
-        }
-
-        pub fn boundingBox(self: Tree) BoundingBox {
-            return self.bbox;
-        }
-
-        pub fn hit(self: Tree, ray: Ray, ray_t: Interval) ?Hit {
-            if (!self.boundingBox().hit(ray, ray_t)) {
-                return null;
-            }
-
-            var record: ?Hit = null;
-
-            if (self.left.hit(ray, ray_t)) |rec| record = rec;
-            if (self.right.hit(ray, .{
-                .min = ray_t.min,
-                .max = if (record) |rec| rec.t else ray_t.max,
-            })) |rec| record = rec;
-
-            return record;
-        }
-    },
-
-    pub fn init(
-        comptime kind: std.meta.Tag(Object),
-        options: @FieldType(Object, @tagName(kind)).Options,
-    ) !Object {
-        return @unionInit(
-            Object,
-            @tagName(kind),
-            try @FieldType(Object, @tagName(kind)).init(options),
-        );
-    }
+    pub const init = UnionInit(Object).init;
 
     pub fn hit(self: Object, ray: Ray, ray_t: Interval) ?Hit {
         return switch (self) {
