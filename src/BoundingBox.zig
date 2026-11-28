@@ -26,7 +26,7 @@ pub fn fromPoints(a: Point3, b: Point3) Self {
             .{ .max = a[2], .min = b[2] },
     };
 
-    return self.add_padding();
+    return self.addPadding();
 }
 
 pub fn fromBoxes(a: Self, b: Self) Self {
@@ -36,10 +36,10 @@ pub fn fromBoxes(a: Self, b: Self) Self {
         .z = .fromIntervals(a.z, b.z),
     };
 
-    return self.add_padding();
+    return self.addPadding();
 }
 
-fn add_padding(self: Self) Self {
+fn addPadding(self: Self) Self {
     const delta = 0.001;
     return .{
         .x = if (self.x.size() < delta) self.x.expand(delta) else self.x,
@@ -52,7 +52,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) bool {
     var ray_t_ = ray_t;
 
     inline for (0..3) |axis| {
-        const ax = self.axis_interval(axis);
+        const ax = self.axisInterval(axis);
         const adinv = 1.0 / ray.direction[axis];
 
         const t0 = (ax.min - ray.origin[axis]) * adinv;
@@ -72,7 +72,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) bool {
     return true;
 }
 
-pub fn axis_interval(self: Self, axis: usize) Interval {
+pub fn axisInterval(self: Self, axis: usize) Interval {
     return switch (axis) {
         0 => self.x,
         1 => self.y,
@@ -81,7 +81,7 @@ pub fn axis_interval(self: Self, axis: usize) Interval {
     };
 }
 
-pub fn longest_axis(self: Self) u32 {
+pub fn longestAxis(self: Self) u32 {
     if (self.x.size() > self.y.size()) {
         return if (self.x.size() > self.z.size()) 0 else 2;
     }

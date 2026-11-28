@@ -11,15 +11,15 @@ const Color = vec.Color;
 const Self = @This();
 
 pub const Size = struct {
-    aspect_ratio: f64,
-    image_width: u32,
+    aspect_ratio: f64 = 16.0 / 9.0,
+    image_width: u32 = 400,
 };
 
 pub const Orientation = struct {
-    look_at: Vec3,
-    look_from: Vec3,
-    vup: Vec3,
-    vfov: u32,
+    look_at: Vec3 = .{ 0, 0, 0 },
+    look_from: Vec3 = .{ 13, 2, 3 },
+    vup: Vec3 = .{ 0, 1, 0 },
+    vfov: u32 = 20,
 };
 
 pub const Focus = struct {

@@ -13,28 +13,26 @@ camera: Camera,
 pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     var world: std.ArrayList(Object) = try .initCapacity(gpa, 1000);
 
-    try world.append(gpa, try .init(
-        .sphere,
-        .{
-            .static = .{
-                .center = .{ 0, -1000, 0 },
-                .radius = 1000,
-                .material = .initLambertian(.{
-                    .texture = try .initChecker(
-                        gpa,
-                        0.32,
-                        .{ 0.2, 0.3, 0.1 },
-                        .{ 0.9, 0.9, 0.9 },
-                    ),
-                }),
-            },
-        },
-    ));
+    try world.append(gpa, try .init(.quad, .{
+        .q = .{ -10, 0, -12 },
+        .u = .{ 20, 0, 0 },
+        .v = .{ 0, 0, 20 },
+        .material = .initLambertian(.{
+            .texture = try .initChecker(
+                gpa,
+                0.05,
+                .{ 0.2, 0.3, 0.1 },
+                .{ 0.9, 0.9, 0.9 },
+            ),
+        }),
+    }));
 
-    for (0..22) |i| {
-        const a: f64 = @floatFromInt(@as(i64, @intCast(i)) - 11);
-        for (0..22) |j| {
-            const b: f64 = @floatFromInt(@as(i64, @intCast(j)) - 11);
+    const n: usize = 22;
+
+    for (0..n) |i| {
+        const a: f64 = @floatFromInt(@as(i64, @intCast(i)) - n / 2);
+        for (0..n) |j| {
+            const b: f64 = @floatFromInt(@as(i64, @intCast(j)) - n / 2);
             const choose_mat = rand.float(f64);
             const center: vec.Point3 = .{
                 a + 0.9 * rand.float(f64),

@@ -2,3 +2,5 @@
 zig-pkg
 zig-out
 *.ppm
+.DS_Store
+

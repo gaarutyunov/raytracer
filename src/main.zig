@@ -23,7 +23,7 @@ pub fn main(init: std.process.Init) !void {
         const name = name_and_value.next().?;
 
         if (std.mem.eql(u8, name, "--scene")) {
-            const value = name_and_value.next() orelse "1";
+            const value = name_and_value.next() orelse "0";
 
             const value_int = try std.fmt.parseUnsigned(
                 std.meta.BackingInt(SceneKind),

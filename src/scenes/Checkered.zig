@@ -13,7 +13,7 @@ camera: Camera,
 pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
     const texture: Texture = try .initChecker(
         gpa,
-        0.32,
+        0.05,
         .{ 0.2, 0.3, 0.1 },
         .{ 0.9, 0.9, 0.9 },
     );

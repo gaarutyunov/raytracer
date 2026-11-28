@@ -26,13 +26,13 @@ pub const Object = union(enum) {
             var bbox: BoundingBox = .empty;
 
             for (options.objects) |obj| {
-                bbox = .fromBoxes(bbox, obj.bounding_box());
+                bbox = .fromBoxes(bbox, obj.boundingBox());
             }
 
             return .{ .objects = options.objects, .bbox = bbox };
         }
 
-        pub fn bounding_box(self: List) BoundingBox {
+        pub fn boundingBox(self: List) BoundingBox {
             return self.bbox;
         }
 
@@ -69,9 +69,9 @@ pub const Object = union(enum) {
 
             var bbox: BoundingBox = .empty;
             for (objects) |object| {
-                bbox = .fromBoxes(bbox, object.bounding_box());
+                bbox = .fromBoxes(bbox, object.boundingBox());
             }
-            const axis = bbox.longest_axis();
+            const axis = bbox.longestAxis();
 
             const left = try gpa.create(Object);
             const right = try gpa.create(Object);
@@ -111,18 +111,18 @@ pub const Object = union(enum) {
         };
 
         fn compareTree(ctx: SortContext, lhs: Object, rhs: Object) bool {
-            const l_axis_interval = lhs.bounding_box().axis_interval(ctx.axis);
-            const r_axis_interval = rhs.bounding_box().axis_interval(ctx.axis);
+            const l_axis_interval = lhs.boundingBox().axisInterval(ctx.axis);
+            const r_axis_interval = rhs.boundingBox().axisInterval(ctx.axis);
 
             return l_axis_interval.min < r_axis_interval.min;
         }
 
-        pub fn bounding_box(self: Tree) BoundingBox {
+        pub fn boundingBox(self: Tree) BoundingBox {
             return self.bbox;
         }
 
         pub fn hit(self: Tree, ray: Ray, ray_t: Interval) ?Hit {
-            if (!self.bounding_box().hit(ray, ray_t)) {
+            if (!self.boundingBox().hit(ray, ray_t)) {
                 return null;
             }
 
@@ -155,9 +155,9 @@ pub const Object = union(enum) {
         };
     }
 
-    pub fn bounding_box(self: Object) BoundingBox {
+    pub fn boundingBox(self: Object) BoundingBox {
         return switch (self) {
-            inline else => |m| m.bounding_box(),
+            inline else => |m| m.boundingBox(),
         };
     }
 };

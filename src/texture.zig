@@ -18,9 +18,9 @@ pub const Texture = union(enum) {
         odd: *const Texture,
 
         pub fn color(self: @This(), u: f64, v: f64, p: vec.Point3) vec.Color {
-            const a: i64 =
-                @trunc(@reduce(.Add, @floor(p / @as(vec.Vec3, @splat(self.scale)))));
-            const is_even = @mod(a, 2) == 0;
+            const iu: i64 = @trunc(@floor(u * 2.0 / self.scale));
+            const iv: i64 = @trunc(@floor(v / self.scale));
+            const is_even = @mod(iu + iv, 2) == 0;
 
             return if (is_even)
                 self.even.color(u, v, p)

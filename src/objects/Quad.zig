@@ -33,7 +33,7 @@ pub fn init(options: Options) !Self {
     };
 }
 
-pub fn bounding_box(self: Self) BoundingBox {
+pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
