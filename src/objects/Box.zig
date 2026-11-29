@@ -29,46 +29,49 @@ pub fn init(options: Options) !@This() {
     const dy = @shuffle(f64, d, zeros, [_]i32{ 1, -1, -1 });
     const dz = @shuffle(f64, d, zeros, [_]i32{ 2, -1, -1 });
 
+    var list: std.ArrayList(Object) = try .initCapacity(options.gpa, 6);
+    try list.appendSlice(options.gpa, &.{
+        try .init(.quad, .{
+            .q = .{ min[0], min[1], max[2] },
+            .u = dx,
+            .v = dy,
+            .material = options.material,
+        }), // front
+        try .init(.quad, .{
+            .q = .{ max[0], min[1], max[2] },
+            .u = -dz,
+            .v = dy,
+            .material = options.material,
+        }), // right
+        try .init(.quad, .{
+            .q = .{ max[0], min[1], min[2] },
+            .u = -dx,
+            .v = dy,
+            .material = options.material,
+        }), // back
+        try .init(.quad, .{
+            .q = .{ min[0], min[1], min[2] },
+            .u = dz,
+            .v = dy,
+            .material = options.material,
+        }), // left
+        try .init(.quad, .{
+            .q = .{ min[0], max[1], max[2] },
+            .u = dx,
+            .v = -dz,
+            .material = options.material,
+        }), // top
+        try .init(.quad, .{
+            .q = .{ min[0], min[1], min[2] },
+            .u = dx,
+            .v = dz,
+            .material = options.material,
+        }), // bottom
+    });
+
     return .{
         .sides = .init(.{
-            .objects = &.{
-                try .init(.quad, .{
-                    .q = .{ min[0], min[1], max[2] },
-                    .u = dx,
-                    .v = dy,
-                    .material = options.material,
-                }), // front
-                try .init(.quad, .{
-                    .q = .{ max[0], min[1], max[2] },
-                    .u = -dz,
-                    .v = dy,
-                    .material = options.material,
-                }), // right
-                try .init(.quad, .{
-                    .q = .{ max[0], min[1], min[2] },
-                    .u = -dx,
-                    .v = dy,
-                    .material = options.material,
-                }), // back
-                try .init(.quad, .{
-                    .q = .{ min[0], min[1], min[2] },
-                    .u = dz,
-                    .v = dy,
-                    .material = options.material,
-                }), // left
-                try .init(.quad, .{
-                    .q = .{ min[0], max[1], max[2] },
-                    .u = dx,
-                    .v = -dz,
-                    .material = options.material,
-                }), // top
-                try .init(.quad, .{
-                    .q = .{ min[0], min[1], min[2] },
-                    .u = dx,
-                    .v = dz,
-                    .material = options.material,
-                }), // bottom
-            },
+            .objects = list.items,
         }),
     };
 }

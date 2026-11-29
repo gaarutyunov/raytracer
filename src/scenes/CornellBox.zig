@@ -14,63 +14,66 @@ camera: Camera,
 pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     _ = rand;
 
+    var list: std.ArrayList(Object) = try .initCapacity(gpa, 10);
     const red: Material = try .init(.lambertian, .{ .color = .{ 0.65, 0.05, 0.05 } });
     const white: Material = try .init(.lambertian, .{ .color = .{ 0.73, 0.73, 0.73 } });
     const green: Material = try .init(.lambertian, .{ .color = .{ 0.12, 0.45, 0.15 } });
     const light: Material = try .init(.diffuse_light, .{ .color = .{ 15, 15, 15 } });
 
+    try list.appendSlice(gpa, &.{
+        try .init(.quad, .{
+            .q = .{ 555, 0, 0 },
+            .u = .{ 0, 555, 0 },
+            .v = .{ 0, 0, 555 },
+            .material = green,
+        }),
+        try .init(.quad, .{
+            .q = .{ 0, 0, 0 },
+            .u = .{ 0, 555, 0 },
+            .v = .{ 0, 0, 555 },
+            .material = red,
+        }),
+        try .init(.quad, .{
+            .q = .{ 343, 554, 332 },
+            .u = .{ -130, 0, 0 },
+            .v = .{ 0, 0, -105 },
+            .material = light,
+        }),
+        try .init(.quad, .{
+            .q = .{ 0, 0, 0 },
+            .u = .{ 555, 0, 0 },
+            .v = .{ 0, 0, 555 },
+            .material = white,
+        }),
+        try .init(.quad, .{
+            .q = .{ 555, 555, 555 },
+            .u = .{ -555, 0, 0 },
+            .v = .{ 0, 0, -555 },
+            .material = white,
+        }),
+        try .init(.quad, .{
+            .q = .{ 0, 0, 555 },
+            .u = .{ 555, 0, 0 },
+            .v = .{ 0, 555, 0 },
+            .material = white,
+        }),
+        try .init(.box, .{
+            .gpa = gpa,
+            .a = .{ 130, 0, 65 },
+            .b = .{ 295, 165, 230 },
+            .material = white,
+        }),
+        try .init(.box, .{
+            .gpa = gpa,
+            .a = .{ 265, 0, 295 },
+            .b = .{ 430, 330, 460 },
+            .material = white,
+        }),
+    });
+
     return .{
         .world = try .init(.list, .{
-            .objects = &.{
-                try .init(.quad, .{
-                    .q = .{ 555, 0, 0 },
-                    .u = .{ 0, 555, 0 },
-                    .v = .{ 0, 0, 555 },
-                    .material = green,
-                }),
-                try .init(.quad, .{
-                    .q = .{ 0, 0, 0 },
-                    .u = .{ 0, 555, 0 },
-                    .v = .{ 0, 0, 555 },
-                    .material = red,
-                }),
-                try .init(.quad, .{
-                    .q = .{ 343, 554, 332 },
-                    .u = .{ -130, 0, 0 },
-                    .v = .{ 0, 0, -105 },
-                    .material = light,
-                }),
-                try .init(.quad, .{
-                    .q = .{ 0, 0, 0 },
-                    .u = .{ 555, 0, 0 },
-                    .v = .{ 0, 0, 555 },
-                    .material = white,
-                }),
-                try .init(.quad, .{
-                    .q = .{ 555, 555, 555 },
-                    .u = .{ -555, 0, 0 },
-                    .v = .{ 0, 0, -555 },
-                    .material = white,
-                }),
-                try .init(.quad, .{
-                    .q = .{ 0, 0, 555 },
-                    .u = .{ 555, 0, 0 },
-                    .v = .{ 0, 555, 0 },
-                    .material = white,
-                }),
-                try .init(.box, .{
-                    .gpa = gpa,
-                    .a = .{ 130, 0, 65 },
-                    .b = .{ 295, 165, 230 },
-                    .material = white,
-                }),
-                try .init(.box, .{
-                    .gpa = gpa,
-                    .a = .{ 265, 0, 295 },
-                    .b = .{ 430, 330, 460 },
-                    .material = white,
-                }),
-            },
+            .objects = list.items,
         }),
         .camera = try .init(.{
             .max_depth = 50,
