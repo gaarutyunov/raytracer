@@ -40,7 +40,7 @@ test "init" {
         .q = .{ 0, 0, 0 },
         .u = .{ 0, 0, 0 },
         .v = .{ 0, 0, 0 },
-        .material = .initLambertian(.{ .color = .{ 0, 0, 0 } }),
+        .material = try .init(.lambertian, .{ .color = .{ 0, 0, 0 } }),
     });
 
     switch (quad) {
