@@ -39,7 +39,7 @@ pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
             .q = .{ 3, -2, 1 },
             .u = .{ 0, 0, 4 },
             .v = .{ 0, 4, 0 },
-            .r = 0.5,
+            .r = 1,
             .t = 0.5,
             .material = right_blue,
         }),
@@ -47,7 +47,7 @@ pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
             .q = .{ -2, 3, 1 },
             .u = .{ 4, 0, 0 },
             .v = .{ 0, 0, 4 },
-            .r = 0.5,
+            .r = 1,
             .material = upper_orange,
         }),
         try .init(.triangle, .{

@@ -4,7 +4,7 @@ const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 
-const List = @This();
+const Self = @This();
 
 pub const Options = struct {
     objects: []const Object,
@@ -13,7 +13,7 @@ pub const Options = struct {
 objects: []const Object,
 bbox: BoundingBox = .empty,
 
-pub fn init(options: Options) List {
+pub fn init(options: Options) Self {
     var bbox: BoundingBox = .empty;
 
     for (options.objects) |obj| {
@@ -23,11 +23,11 @@ pub fn init(options: Options) List {
     return .{ .objects = options.objects, .bbox = bbox };
 }
 
-pub fn boundingBox(self: List) BoundingBox {
+pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: List, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
     var rec: ?Hit = null;
     var closest = ray_t.max;
 

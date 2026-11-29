@@ -8,7 +8,7 @@ const Hit = @import("../Hit.zig");
 const vec = @import("../vec.zig");
 const Material = @import("../material.zig").Material;
 
-const Tree = @This();
+const Self = @This();
 
 pub const Options = struct {
     gpa: std.mem.Allocator,
@@ -19,7 +19,7 @@ left: *Object,
 right: *Object,
 bbox: BoundingBox,
 
-pub fn init(options: Options) !Tree {
+pub fn init(options: Options) !Self {
     const gpa = options.gpa;
     var objects = options.objects;
 
@@ -73,11 +73,11 @@ fn compareTree(ctx: SortContext, lhs: Object, rhs: Object) bool {
     return l_axis_interval.min < r_axis_interval.min;
 }
 
-pub fn boundingBox(self: Tree) BoundingBox {
+pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Tree, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
     if (!self.boundingBox().hit(ray, ray_t)) {
         return null;
     }

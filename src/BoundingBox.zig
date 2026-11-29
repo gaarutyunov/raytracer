@@ -1,5 +1,6 @@
 const Interval = @import("Interval.zig");
-const Point3 = @import("vec.zig").Point3;
+const vec = @import("vec.zig");
+const Point3 = vec.Point3;
 const Ray = @import("Ray.zig");
 
 const Self = @This();
@@ -45,6 +46,14 @@ fn addPadding(self: Self) Self {
         .x = if (self.x.size() < delta) self.x.expand(delta) else self.x,
         .y = if (self.y.size() < delta) self.y.expand(delta) else self.y,
         .z = if (self.z.size() < delta) self.z.expand(delta) else self.z,
+    };
+}
+
+pub fn addOffset(self: Self, offset: vec.Vec3) Self {
+    return .{
+        .x = self.x.addOffset(offset[0]),
+        .y = self.y.addOffset(offset[1]),
+        .z = self.z.addOffset(offset[2]),
     };
 }
 

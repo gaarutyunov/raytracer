@@ -18,6 +18,7 @@ pub const Object = union(enum) {
     list: @import("objects/List.zig"),
     tree: @import("objects/Tree.zig"),
     box: @import("objects/Box.zig"),
+    translate: @import("objects/Translate.zig"),
 
     pub const init = UnionInit(Object).init;
 

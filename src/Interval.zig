@@ -38,3 +38,7 @@ pub fn expand(self: Self, delta: f64) Self {
 
     return .{ .min = self.min - padding, .max = self.max + padding };
 }
+
+pub fn addOffset(self: Self, offset: f64) Self {
+    return .{ .min = self.min + offset, .max = self.max + offset };
+}

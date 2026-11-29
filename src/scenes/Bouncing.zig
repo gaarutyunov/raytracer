@@ -45,7 +45,7 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                     try .init(.sphere, .{
                         .moving = .{
                             .center1 = center,
-                            .center2 = vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
+                            .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
                             .radius = 0.2,
                             .material = .initLambertian(
                                 .{ .color = vec.random(rand) * vec.random(rand) },
