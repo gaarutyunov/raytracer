@@ -16,14 +16,12 @@ pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
             .static = .{
                 .center = .{ 0, 0, 0 },
                 .radius = 2,
-                .material = .initLambertian(
-                    .{
-                        .texture = try .loadImage(
-                            gpa,
-                            @embedFile("../assets/earthmap.jpg"),
-                        ),
-                    },
-                ),
+                .material = try .init(.lambertian, .{
+                    .texture = try .init(.image, .{
+                        .gpa = gpa,
+                        .data = @embedFile("../assets/earthmap.jpg"),
+                    }),
+                }),
             },
         }),
         .camera = try .init(.{}),

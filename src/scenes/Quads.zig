@@ -15,11 +15,11 @@ pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
     var list: std.ArrayList(Object) = try .initCapacity(gpa, 5);
 
     // Materials
-    const left_red: Material = .initLambertian(.{ .color = .{ 1.0, 0.2, 0.2 } });
-    const back_green: Material = .initLambertian(.{ .color = .{ 0.2, 1.0, 0.2 } });
-    const right_blue: Material = .initLambertian(.{ .color = .{ 0.2, 0.2, 1.0 } });
-    const upper_orange: Material = .initLambertian(.{ .color = .{ 1.0, 0.5, 0.0 } });
-    const lower_teal: Material = .initLambertian(.{ .color = .{ 0.2, 0.8, 0.8 } });
+    const left_red: Material = try .init(.lambertian, .{ .color = .{ 1.0, 0.2, 0.2 } });
+    const back_green: Material = try .init(.lambertian, .{ .color = .{ 0.2, 1.0, 0.2 } });
+    const right_blue: Material = try .init(.lambertian, .{ .color = .{ 0.2, 0.2, 1.0 } });
+    const upper_orange: Material = try .init(.lambertian, .{ .color = .{ 1.0, 0.5, 0.0 } });
+    const lower_teal: Material = try .init(.lambertian, .{ .color = .{ 0.2, 0.8, 0.8 } });
 
     // Quads
     try list.appendSlice(gpa, &.{

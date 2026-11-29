@@ -142,7 +142,9 @@ pub const Noise = union(enum) {
 test "perlin" {
     var src: std.Random.DefaultPrng = .init(std.testing.random_seed);
     const rand = src.random();
-    const noise: Noise = .initPerlin(rand);
+    const noise: Noise = try .init(.perlin, .{
+        .rand = rand,
+    });
 
     const v = noise.generate(.{ 0, -4, 1 });
     try std.testing.expectEqual(true, v == 0);

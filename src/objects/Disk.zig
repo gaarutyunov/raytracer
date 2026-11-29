@@ -45,9 +45,8 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
 }
 
 fn isInterior(self: Self, a: f64, b: f64) ?struct { f64, f64 } {
-    if (@sqrt(a * a + b * b) < self.r) {
-        return .{ a, b };
-    }
-
+    const da = a - 0.5;
+    const db = b - 0.5;
+    if (@sqrt(da * da + db * db) < self.r) return .{ a, b };
     return null;
 }

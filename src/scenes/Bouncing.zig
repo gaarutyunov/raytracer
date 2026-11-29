@@ -17,13 +17,13 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         .q = .{ -10, 0, -12 },
         .u = .{ 20, 0, 0 },
         .v = .{ 0, 0, 20 },
-        .material = .initLambertian(.{
-            .texture = try .initChecker(
-                gpa,
-                0.05,
-                .{ 0.2, 0.3, 0.1 },
-                .{ 0.9, 0.9, 0.9 },
-            ),
+        .material = try .init(.lambertian, .{
+            .texture = try .init(.checker, .{
+                .gpa = gpa,
+                .scale = 0.05,
+                .even = .{ .color = .{ 0.2, 0.3, 0.1 } },
+                .odd = .{ .color = .{ 0.9, 0.9, 0.9 } },
+            }),
         }),
     }));
 
@@ -47,9 +47,9 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                             .center1 = center,
                             .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
                             .radius = 0.2,
-                            .material = .initLambertian(
-                                .{ .color = vec.random(rand) * vec.random(rand) },
-                            ),
+                            .material = try .init(.lambertian, .{
+                                .color = vec.random(rand) * vec.random(rand),
+                            }),
                         },
                     })
                 else if (choose_mat < 0.95)
@@ -95,7 +95,7 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             .static = .{
                 .center = .{ -4, 1, 0 },
                 .radius = 1.0,
-                .material = .initLambertian(.{ .color = .{ 0.4, 0.2, 0.1 } }),
+                .material = try .init(.lambertian, .{ .color = .{ 0.4, 0.2, 0.1 } }),
             },
         }),
         try .init(.sphere, .{

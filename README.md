@@ -7,6 +7,7 @@
 ![alt](out/earth.png)
 ![alt](out/perlin.png)
 ![alt](out/quads.png)
+![alt](out/primitives.png)
 ![alt](out/simple_light.png)
 
 ## References

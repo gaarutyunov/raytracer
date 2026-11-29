@@ -24,17 +24,41 @@ pub const Texture = union(enum) {
         even: *const Texture,
         odd: *const Texture,
 
-        pub const Options = struct {
-            scale: f64,
-            even: *const Texture,
-            odd: *const Texture,
+        const TextureOrColor = union(enum) {
+            color: vec.Color,
+            texture: *const Texture,
         };
 
-        pub fn init(options: Options) @This() {
+        pub const Options = struct {
+            gpa: std.mem.Allocator,
+            scale: f64,
+            even: TextureOrColor,
+            odd: TextureOrColor,
+        };
+
+        pub fn init(options: Options) !@This() {
             return .{
                 .scale = options.scale,
-                .even = options.even,
-                .odd = options.odd,
+                .even = try createTexture(options.gpa, options.even),
+                .odd = try createTexture(options.gpa, options.odd),
+            };
+        }
+
+        fn createTexture(
+            gpa: std.mem.Allocator,
+            txtOrColor: TextureOrColor,
+        ) !*const Texture {
+            return switch (txtOrColor) {
+                .texture => |txt| txt,
+                .color => |c| {
+                    var texture = try gpa.create(Texture);
+                    _ = &texture;
+                    texture.* = try .init(.solid_color, .{
+                        .albedo = c,
+                    });
+
+                    return texture;
+                },
             };
         }
 
@@ -56,7 +80,7 @@ pub const Texture = union(enum) {
 
         pub const Options = struct { gpa: std.mem.Allocator, data: []const u8 };
 
-        pub fn init(options: Options) @This() {
+        pub fn init(options: Options) !@This() {
             const image: zigimg.Image = try .fromMemory(options.gpa, options.data);
 
             return .{
@@ -125,58 +149,6 @@ pub const Texture = union(enum) {
 
     pub const init = UnionInit(Texture).init;
 
-    pub fn initPerlin(rand: std.Random, scale: f64) Texture {
-        return .{
-            .noise = .{
-                .generator = .initPerlin(rand),
-                .scale = scale,
-            },
-        };
-    }
-
-    pub fn initChecker(
-        gpa: std.mem.Allocator,
-        scale: f64,
-        even_color: vec.Color,
-        odd_color: vec.Color,
-    ) !Texture {
-        const even = try gpa.create(Texture);
-        const odd = try gpa.create(Texture);
-
-        even.* = .{
-            .solid_color = .{
-                .albedo = even_color,
-            },
-        };
-
-        odd.* = .{
-            .solid_color = .{
-                .albedo = odd_color,
-            },
-        };
-
-        return .{
-            .checker = .{
-                .scale = scale,
-                .even = even,
-                .odd = odd,
-            },
-        };
-    }
-
-    // data is embedded file not path
-    pub fn loadImage(gpa: std.mem.Allocator, data: []const u8) !Texture {
-        const image: zigimg.Image = try .fromMemory(gpa, data);
-
-        return .{
-            .image = .{
-                .width = image.width,
-                .height = image.height,
-                .data = image.pixels,
-            },
-        };
-    }
-
     pub fn color(self: Texture, u: f64, v: f64, p: vec.Point3) vec.Color {
         return switch (self) {
             inline else => |m| m.color(u, v, p),
@@ -185,7 +157,10 @@ pub const Texture = union(enum) {
 };
 
 test "loadImage" {
-    const txt: Texture = try .loadImage(std.testing.allocator, @embedFile("assets/earthmap.jpg"));
+    const txt: Texture = try .init(.image, .{
+        .gpa = std.testing.allocator,
+        .data = @embedFile("assets/earthmap.jpg"),
+    });
     defer txt.image.data.deinit(std.testing.allocator);
 
     const interval: Interval = .{ .min = 0, .max = 1 };

@@ -136,21 +136,6 @@ pub const Material = union(enum) {
 
     pub const init = UnionInit(Material).init;
 
-    pub fn initLambertian(
-        txt: union(enum) { color: vec.Color, texture: Texture },
-    ) Material {
-        return .{
-            .lambertian = .{
-                .texture = switch (txt) {
-                    .color => |c| .{
-                        .solid_color = .{ .albedo = c },
-                    },
-                    .texture => |t| t,
-                },
-            },
-        };
-    }
-
     pub fn emit(
         self: @This(),
         u: f64,

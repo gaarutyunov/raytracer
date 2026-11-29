@@ -11,26 +11,26 @@ world: Object,
 camera: Camera,
 
 pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
-    const texture: Texture = try .initChecker(
-        gpa,
-        0.05,
-        .{ 0.2, 0.3, 0.1 },
-        .{ 0.9, 0.9, 0.9 },
-    );
+    const texture: Texture = try .init(.checker, .{
+        .gpa = gpa,
+        .scale = 0.05,
+        .even = .{ .color = .{ 0.2, 0.3, 0.1 } },
+        .odd = .{ .color = .{ 0.9, 0.9, 0.9 } },
+    });
 
     var objects = try gpa.alloc(Object, 2);
     objects[0] = try .init(.sphere, .{
         .static = .{
             .center = .{ 0, -10, 0 },
             .radius = 10,
-            .material = .initLambertian(.{ .texture = texture }),
+            .material = try .init(.lambertian, .{ .texture = texture }),
         },
     });
     objects[1] = try .init(.sphere, .{
         .static = .{
             .center = .{ 0, 10, 0 },
             .radius = 10,
-            .material = .initLambertian(.{ .texture = texture }),
+            .material = try .init(.lambertian, .{ .texture = texture }),
         },
     });
 
