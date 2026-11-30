@@ -13,3 +13,7 @@ pub fn UnionInit(comptime Union: type) type {
         }
     };
 }
+
+pub fn degreesToRadians(degrees: i64) f64 {
+    return @as(f64, @floatFromInt(degrees)) * std.math.pi / 180.0;
+}

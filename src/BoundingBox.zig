@@ -95,5 +95,5 @@ pub fn longestAxis(self: Self) u32 {
         return if (self.x.size() > self.z.size()) 0 else 2;
     }
 
-    return if (self.y.size() > self.x.size()) 1 else 2;
+    return if (self.y.size() > self.z.size()) 1 else 2;
 }

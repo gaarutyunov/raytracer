@@ -8,7 +8,7 @@ p: vec.Point3,
 normal: vec.Vec3,
 t: f64,
 front_face: bool,
-mat: Material,
+mat: *const Material,
 u: f64 = 0,
 v: f64 = 0,
 
@@ -17,7 +17,7 @@ pub fn init(
     outward_normal: vec.Vec3,
     t: f64,
     ray: Ray,
-    mat: Material,
+    mat: *const Material,
 ) Self {
     const front_face = vec.dot(ray.direction, outward_normal) < 0;
     return .{

@@ -57,18 +57,50 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             .v = .{ 0, 555, 0 },
             .material = white,
         }),
-        try .init(.box, .{
-            .gpa = gpa,
-            .a = .{ 130, 0, 65 },
-            .b = .{ 295, 165, 230 },
-            .material = white,
-        }),
-        try .init(.box, .{
-            .gpa = gpa,
-            .a = .{ 265, 0, 295 },
-            .b = .{ 430, 330, 460 },
-            .material = white,
-        }),
+        blk: {
+            const box = try gpa.create(Object);
+
+            box.* = try .init(.box, .{
+                .gpa = gpa,
+                .a = .{ 0, 0, 0 },
+                .b = .{ 165, 330, 165 },
+                .material = white,
+            });
+
+            const rotate_y = try gpa.create(Object);
+
+            rotate_y.* = try .init(.rotate_y, .{
+                .object = box,
+                .angle = 15,
+            });
+
+            break :blk try .init(.translate, .{
+                .object = rotate_y,
+                .offset = .{ 265, 0, 295 },
+            });
+        },
+        blk: {
+            const box = try gpa.create(Object);
+
+            box.* = try .init(.box, .{
+                .gpa = gpa,
+                .a = .{ 0, 0, 0 },
+                .b = .{ 165, 165, 165 },
+                .material = white,
+            });
+
+            const rotate_y = try gpa.create(Object);
+
+            rotate_y.* = try .init(.rotate_y, .{
+                .object = box,
+                .angle = -18,
+            });
+
+            break :blk try .init(.translate, .{
+                .object = rotate_y,
+                .offset = .{ 130, 0, 65 },
+            });
+        },
     });
 
     return .{

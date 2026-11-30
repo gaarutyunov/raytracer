@@ -88,7 +88,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
     const outward_normal = (p - current_center) /
         @as(Vec3, @splat(self.radius));
 
-    var rec: Hit = .init(p, outward_normal, root, ray, self.material);
+    var rec: Hit = .init(p, outward_normal, root, ray, &self.material);
 
     rec.u, rec.v = pointToUV(outward_normal);
 

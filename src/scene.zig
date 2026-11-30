@@ -17,6 +17,8 @@ pub const Scene = union(enum) {
     primitives: @import("scenes/Primitives.zig"),
     simple_light: @import("scenes/SimpleLight.zig"),
     cornell_box: @import("scenes/CornellBox.zig"),
+    cornell_smoke: @import("scenes/CornellSmoke.zig"),
+    the_next_week: @import("scenes/TheNextWeek.zig"),
 
     pub fn init(kind: std.meta.Tag(Scene), gpa: std.mem.Allocator, rand: std.Random) !Scene {
         return switch (kind) {

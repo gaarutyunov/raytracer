@@ -24,10 +24,9 @@ pub fn init(options: Options) !@This() {
     const max = @max(a, b);
 
     const d = max - min;
-    const zeros: vec.Vec3 = .{ 0, 0, 0 };
-    const dx = @shuffle(f64, d, zeros, [_]i32{ 0, -1, -1 });
-    const dy = @shuffle(f64, d, zeros, [_]i32{ 1, -1, -1 });
-    const dz = @shuffle(f64, d, zeros, [_]i32{ 2, -1, -1 });
+    const dx: vec.Vec3 = .{ d[0], 0, 0 };
+    const dy: vec.Vec3 = .{ 0, d[1], 0 };
+    const dz: vec.Vec3 = .{ 0, 0, d[2] };
 
     var list: std.ArrayList(Object) = try .initCapacity(options.gpa, 6);
     try list.appendSlice(options.gpa, &.{

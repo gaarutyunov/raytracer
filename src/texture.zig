@@ -126,10 +126,10 @@ pub const Texture = union(enum) {
         }
     },
     noise: struct {
-        generator: Noise,
+        generator: *Noise,
         scale: f64,
 
-        pub const Options = struct { generator: Noise, scale: f64 };
+        pub const Options = struct { generator: *Noise, scale: f64 };
 
         pub fn init(options: Options) @This() {
             return .{

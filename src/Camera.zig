@@ -7,6 +7,7 @@ const Object = @import("object.zig").Object;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
 const Color = vec.Color;
+const degreesToRadians = @import("utils.zig").degreesToRadians;
 
 const Self = @This();
 
@@ -213,8 +214,4 @@ fn getRay(self: Self, rand: std.Random, i: usize, j: usize) Ray {
 fn defocusDiskSample(self: Self, rand: std.Random) Point3 {
     const p = vec.randomInUnitDisk(rand);
     return self.center + @as(Vec3, @splat(p[0])) * self.defocus_disc_u + @as(Vec3, @splat(p[1])) * self.defocus_disc_v;
-}
-
-fn degreesToRadians(degrees: u32) f64 {
-    return @as(f64, @floatFromInt(degrees)) * std.math.pi / 180.0;
 }

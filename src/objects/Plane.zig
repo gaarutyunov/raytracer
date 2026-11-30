@@ -55,5 +55,5 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64 } {
     const alpha = vec.dot(w, vec.cross(planar_hitpt_vector, self.v));
     const beta = vec.dot(w, vec.cross(self.u, planar_hitpt_vector));
 
-    return .{ .init(intersection, normal, t, ray, self.material), alpha, beta };
+    return .{ .init(intersection, normal, t, ray, &self.material), alpha, beta };
 }

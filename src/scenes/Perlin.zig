@@ -2,6 +2,7 @@ const std = @import("std");
 const Object = @import("../object.zig").Object;
 const Texture = @import("../texture.zig").Texture;
 const Camera = @import("../Camera.zig");
+const Noise = @import("../noise.zig").Noise;
 const vec = @import("../vec.zig");
 const zigimg = @import("zigimg");
 
@@ -11,8 +12,11 @@ world: Object,
 camera: Camera,
 
 pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
+    const generator = try gpa.create(Noise);
+    generator.* = try .init(.perlin, .{ .rand = rand });
+
     const texture: Texture = try .init(.noise, .{
-        .generator = try .init(.perlin, .{ .rand = rand }),
+        .generator = generator,
         .scale = 4,
     });
 
