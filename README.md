@@ -9,6 +9,7 @@
 ![alt](out/quads.png)
 ![alt](out/primitives.png)
 ![alt](out/simple_light.png)
+![alt](out/the_next_week.png)
 
 ## References
 
