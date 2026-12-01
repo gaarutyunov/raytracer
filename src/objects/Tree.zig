@@ -77,15 +77,15 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     if (!self.boundingBox().hit(ray, ray_t)) {
         return null;
     }
 
     var record: ?Hit = null;
 
-    if (self.left.hit(ray, ray_t)) |rec| record = rec;
-    if (self.right.hit(ray, .{
+    if (self.left.hit(rand, ray, ray_t)) |rec| record = rec;
+    if (self.right.hit(rand, ray, .{
         .min = ray_t.min,
         .max = if (record) |rec| rec.t else ray_t.max,
     })) |rec| record = rec;

@@ -1,3 +1,4 @@
+const std = @import("std");
 const Object = @import("../object.zig").Object;
 const vec = @import("../vec.zig");
 const Ray = @import("../Ray.zig");
@@ -24,10 +25,10 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const offset_r: Ray = .init(ray.origin - self.offset, ray.direction, ray.time);
 
-    var rec = self.object.hit(offset_r, ray_t) orelse return null;
+    var rec = self.object.hit(rand, offset_r, ray_t) orelse return null;
 
     rec.p += self.offset;
 

@@ -171,7 +171,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             break :blk try .init(.constant_medium, .{
                 .boundary = boundary,
                 .density = 0.0001,
-                .rand = rand,
                 .material = .{ .color = @splat(1) },
             });
         },
@@ -194,7 +193,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             try .init(.constant_medium, .{
                 .boundary = boundary,
                 .density = 0.2,
-                .rand = rand,
                 .material = .{ .color = .{ 0.2, 0.4, 0.9 } },
             }),
         });

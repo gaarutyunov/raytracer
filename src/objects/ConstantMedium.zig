@@ -20,20 +20,17 @@ pub const Options = struct {
     boundary: *Object,
     density: f64,
     material: IsotropicOptions,
-    rand: std.Random,
 };
 
 boundary: *Object,
 neg_inv_density: f64,
 material: Material,
-rand: std.Random,
 
 pub fn init(options: Options) !Self {
     return .{
         .boundary = options.boundary,
         .neg_inv_density = -1 / options.density,
         .material = try .init(.isotropic, options.material),
-        .rand = options.rand,
     };
 }
 
@@ -41,9 +38,10 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.boundary.boundingBox();
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
-    var rec1 = self.boundary.hit(ray, .universe) orelse return null;
+pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+    var rec1 = self.boundary.hit(rand, ray, .universe) orelse return null;
     var rec2 = self.boundary.hit(
+        rand,
         ray,
         .{ .min = rec1.t + 0.0001, .max = std.math.inf(f64) },
     ) orelse return null;
@@ -57,7 +55,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
 
     const ray_length = vec.length(ray.direction);
     const distance_inside_boundary = (rec2.t - rec1.t) * ray_length;
-    const hit_distance = self.neg_inv_density * @log(self.rand.float(f64));
+    const hit_distance = self.neg_inv_density * @log(rand.float(f64));
 
     if (hit_distance > distance_inside_boundary) return null;
 

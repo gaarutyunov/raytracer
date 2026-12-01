@@ -11,7 +11,7 @@ const Self = @This();
 world: Object,
 camera: Camera,
 
-pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
+pub fn init(gpa: std.mem.Allocator, _: std.Random) !Self {
     var list: std.ArrayList(Object) = try .initCapacity(gpa, 10);
     const red: Material = try .init(.lambertian, .{ .color = .{ 0.65, 0.05, 0.05 } });
     const white: Material = try .init(.lambertian, .{ .color = .{ 0.73, 0.73, 0.73 } });
@@ -83,7 +83,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                 .boundary = translate,
                 .density = 0.01,
                 .material = .{ .color = .{ 0, 0, 0 } },
-                .rand = rand,
             });
         },
         blk: {
@@ -114,7 +113,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                 .boundary = translate,
                 .density = 0.01,
                 .material = .{ .color = .{ 1, 1, 1 } },
-                .rand = rand,
             });
         },
     });

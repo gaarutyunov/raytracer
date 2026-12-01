@@ -60,7 +60,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const current_center = self.center.at(ray.time);
     const oc: Vec3 = current_center - ray.origin;
     const a = vec.dot(ray.direction, ray.direction);

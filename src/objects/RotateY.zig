@@ -73,7 +73,7 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const multipliers: Vec6 = .{
         self.cos_theta,
         self.sin_theta,
@@ -94,7 +94,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
         break :blk .init(da[0..3].*, da[3..].*, ray.time);
     };
 
-    var rec = self.object.hit(rotated_ray, ray_t) orelse return null;
+    var rec = self.object.hit(rand, rotated_ray, ray_t) orelse return null;
 
     rec.p, rec.normal = blk: {
         const a: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 0, 5, 3, 0, 5, 3 });

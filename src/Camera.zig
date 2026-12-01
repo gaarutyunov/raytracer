@@ -144,14 +144,15 @@ pub fn render(
         }
     };
 
+    var ctx: Context = .{
+        .io = io,
+        .progress = pr,
+        .semaphore = &semaphore,
+        .world = world,
+        .camera = self,
+    };
+
     for (0..self.image_height) |j| {
-        var ctx: Context = .{
-            .io = io,
-            .progress = pr,
-            .semaphore = &semaphore,
-            .world = world,
-            .camera = self,
-        };
         try group.concurrent(
             io,
             Context.worker,
@@ -184,7 +185,7 @@ fn rayColor(self: Self, rand: std.Random, r: Ray, world: Object, depth: u32) Col
     if (depth <= 0) return .{ 0, 0, 0 };
 
     const rec =
-        world.hit(r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
+        world.hit(rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
         return self.background_color;
 
     const color_from_emission = rec.mat.emit(rec.u, rec.v, rec.p);

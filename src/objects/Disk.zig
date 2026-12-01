@@ -1,3 +1,4 @@
+const std = @import("std");
 const vec = @import("../vec.zig");
 const Material = @import("../material.zig").Material;
 const BoundingBox = @import("../BoundingBox.zig");
@@ -35,7 +36,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 

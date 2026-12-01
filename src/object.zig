@@ -24,9 +24,9 @@ pub const Object = union(enum) {
 
     pub const init = UnionInit(Object).init;
 
-    pub fn hit(self: Object, ray: Ray, ray_t: Interval) ?Hit {
-        return switch (self) {
-            inline else => |m| m.hit(ray, ray_t),
+    pub fn hit(self: *const Object, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+        return switch (self.*) {
+            inline else => |*m| m.hit(rand, ray, ray_t),
         };
     }
 

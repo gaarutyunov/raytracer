@@ -75,8 +75,8 @@ pub fn init(options: Options) !@This() {
     };
 }
 
-pub fn hit(self: @This(), ray: Ray, ray_t: Interval) ?Hit {
-    return self.sides.hit(ray, ray_t);
+pub fn hit(self: *const @This(), rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+    return self.sides.hit(rand, ray, ray_t);
 }
 
 pub fn boundingBox(self: @This()) BoundingBox {

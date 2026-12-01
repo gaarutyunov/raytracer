@@ -37,7 +37,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64 } {
+pub fn hit(self: *const Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64 } {
     const n = vec.cross(self.u, self.v);
     const normal = vec.unit(n);
     const d = vec.dot(normal, self.q);
