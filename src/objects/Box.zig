@@ -1,5 +1,4 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
 const List = @import("List.zig");
 const BoundingBox = @import("../BoundingBox.zig");
 const Ray = @import("../Ray.zig");
@@ -12,7 +11,7 @@ sides: List,
 
 pub const Options = struct {
     gpa: std.mem.Allocator,
-    list: std.ArrayList(Object),
+    list: std.ArrayList(World.Object),
     a: vec.Point3,
     b: vec.Point3,
     material: usize,

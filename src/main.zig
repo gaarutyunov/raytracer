@@ -1,9 +1,6 @@
 const std = @import("std");
-const Object = @import("object.zig").Object;
 const Camera = @import("Camera.zig");
 const vec = @import("vec.zig");
-const Material = @import("material.zig").Material;
-const Texture = @import("texture.zig").Texture;
 const scene = @import("scene.zig");
 const Scene = scene.Scene;
 const SceneKind = std.meta.Tag(Scene);
@@ -49,7 +46,4 @@ pub fn main(init: std.process.Init) !void {
 
 test main {
     _ = @import("vec.zig");
-    _ = @import("texture.zig");
-    _ = @import("noise.zig");
-    _ = @import("object.zig");
 }

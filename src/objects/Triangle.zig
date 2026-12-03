@@ -1,6 +1,5 @@
 const std = @import("std");
 const vec = @import("../vec.zig");
-const Material = @import("../material.zig").Material;
 const BoundingBox = @import("../BoundingBox.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");

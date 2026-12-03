@@ -1,7 +1,4 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
-const Texture = @import("../texture.zig").Texture;
-const Material = @import("../material.zig").Material;
 const Camera = @import("../Camera.zig");
 const vec = @import("../vec.zig");
 const zigimg = @import("zigimg");
@@ -119,10 +116,8 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         },
     });
 
-    const world = try builder.build(gpa, .tree);
-
     return .{
-        .world = world,
+        .world = try builder.build(gpa, .tree),
         .camera = try .init(.{
             .focus = .{
                 .defocus_angle = 0.6,

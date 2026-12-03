@@ -1,5 +1,4 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
 const vec = @import("../vec.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");

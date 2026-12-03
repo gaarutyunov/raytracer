@@ -1,13 +1,12 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
 const List = @import("List.zig");
 const BoundingBox = @import("../BoundingBox.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const vec = @import("../vec.zig");
-const Material = @import("../material.zig").Material;
 const World = @import("../World.zig");
+const Object = World.Object;
 
 const Self = @This();
 

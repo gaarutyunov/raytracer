@@ -4,7 +4,6 @@ const vec = @import("vec.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
 const World = @import("World.zig");
-const Object = @import("object.zig").Object;
 const ProbDistribFn = @import("pdf.zig").ProbDistribFn;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;

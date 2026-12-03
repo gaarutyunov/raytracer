@@ -1,6 +1,4 @@
 const std = @import("std");
-const Object = @import("object.zig").Object;
-const Texture = @import("texture.zig").Texture;
 const Camera = @import("Camera.zig");
 const vec = @import("vec.zig");
 const zigimg = @import("zigimg");

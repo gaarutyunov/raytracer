@@ -1,15 +1,65 @@
 const std = @import("std");
-const Object = @import("object.zig").Object;
-const Material = @import("material.zig").Material;
-const Texture = @import("texture.zig").Texture;
-const Noise = @import("noise.zig").Noise;
 const BoundingBox = @import("BoundingBox.zig");
 const Ray = @import("Ray.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
 const vec = @import("vec.zig");
+const UnionInit = @import("utils.zig").UnionInit;
 
-const Self = @This();
+const World = @This();
+
+pub const Object = union(enum) {
+    sphere: @import("objects/Sphere.zig"),
+    quad: @import("objects/Quad.zig"),
+    disk: @import("objects/Disk.zig"),
+    ring: @import("objects/Ring.zig"),
+    triangle: @import("objects/Triangle.zig"),
+    list: @import("objects/List.zig"),
+    tree: @import("objects/Tree.zig"),
+    box: @import("objects/Box.zig"),
+    translate: @import("objects/Translate.zig"),
+    rotate_y: @import("objects/RotateY.zig"),
+    constant_medium: @import("objects/ConstantMedium.zig"),
+
+    pub const init = UnionInit(Object).init;
+
+    pub fn hit(self: Object, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+        return switch (self) {
+            inline else => |m| m.hit(world, rand, ray, ray_t),
+        };
+    }
+
+    pub fn boundingBox(self: Object) BoundingBox {
+        return switch (self) {
+            inline else => |m| m.boundingBox(),
+        };
+    }
+};
+
+pub const Material = union(enum) {
+    lambertian: @import("materials/Lambertian.zig"),
+    metal: @import("materials/Metal.zig"),
+    dielectric: @import("materials/Dielectric.zig"),
+    diffuse_light: @import("materials/DiffuseLight.zig"),
+    isotropic: @import("materials/Isotropic.zig"),
+
+    pub const init = UnionInit(Material).init;
+};
+
+pub const Texture = union(enum) {
+    solid_color: @import("textures/SolidColor.zig"),
+    checker: @import("textures/Checker.zig"),
+    image: @import("textures/Image.zig"),
+    noise: @import("textures/Noise.zig"),
+
+    pub const init = UnionInit(Texture).init;
+};
+
+pub const Noise = union(enum) {
+    perlin: @import("noises/Perlin.zig"),
+
+    pub const init = UnionInit(Noise).init;
+};
 
 root: Object,
 objects: []const Object,
@@ -78,7 +128,7 @@ pub const Builder = struct {
         };
     }
 
-    pub fn build(self: *Builder, gpa: std.mem.Allocator, root: enum { tree, list }) !Self {
+    pub fn build(self: *Builder, gpa: std.mem.Allocator, root: enum { tree, list }) !World {
         const objects = try self.objects.toOwnedSlice(gpa);
         const idx = blk: {
             var idx: []usize = try gpa.alloc(usize, objects.len);
@@ -108,12 +158,12 @@ pub const Builder = struct {
     }
 };
 
-pub fn hitAll(self: Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hitAll(self: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     return self.root.hit(self, rand, ray, ray_t);
 }
 
 pub fn hit(
-    self: Self,
+    self: World,
     object_id: usize,
     rand: std.Random,
     ray: Ray,
@@ -124,14 +174,14 @@ pub fn hit(
     };
 }
 
-pub fn boundingBox(self: Self, object_id: usize) BoundingBox {
+pub fn boundingBox(self: World, object_id: usize) BoundingBox {
     return switch (self.objects[object_id]) {
         inline else => |m| m.boundingBox(),
     };
 }
 
 pub fn emit(
-    self: Self,
+    self: World,
     material_id: usize,
     r_in: Ray,
     rec: Hit,
@@ -145,7 +195,7 @@ pub fn emit(
 }
 
 pub fn scatter(
-    self: Self,
+    self: World,
     material_id: usize,
     rand: std.Random,
     r_in: Ray,
@@ -160,7 +210,7 @@ pub fn scatter(
 }
 
 pub fn scatteringPDF(
-    self: Self,
+    self: World,
     material_id: usize,
     rand: std.Random,
     r_in: Ray,
@@ -175,19 +225,19 @@ pub fn scatteringPDF(
     };
 }
 
-pub fn color(self: Self, texture_id: usize, rec: Hit) vec.Color {
+pub fn color(self: World, texture_id: usize, rec: Hit) vec.Color {
     return switch (self.textures[texture_id]) {
         inline else => |m| m.color(self, rec),
     };
 }
 
-pub fn generate(self: Self, noise_id: usize, p: vec.Point3) f64 {
+pub fn generate(self: World, noise_id: usize, p: vec.Point3) f64 {
     return switch (self.noises[noise_id]) {
         inline else => |n| n.generate(p),
     };
 }
 
-pub fn turbulence(self: Self, noise_id: usize, p: vec.Point3, comptime depth: usize) f64 {
+pub fn turbulence(self: World, noise_id: usize, p: vec.Point3, comptime depth: usize) f64 {
     var accum: f64 = 0.0;
     var temp_p = p;
     var weight: f64 = 1.0;
@@ -201,7 +251,7 @@ pub fn turbulence(self: Self, noise_id: usize, p: vec.Point3, comptime depth: us
     return @abs(accum);
 }
 
-pub fn deinit(self: Self, gpa: std.mem.Allocator) void {
+pub fn deinit(self: World, gpa: std.mem.Allocator) void {
     gpa.free(self.objects);
     gpa.free(self.textures);
     gpa.free(self.materials);

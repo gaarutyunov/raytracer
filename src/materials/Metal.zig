@@ -1,6 +1,5 @@
 const std = @import("std");
 const Ray = @import("../Ray.zig");
-const Texture = @import("../texture.zig").Texture;
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
 
