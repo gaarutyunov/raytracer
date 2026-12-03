@@ -13,7 +13,7 @@ pub const Options = struct {
     q: vec.Point3,
     u: vec.Vec3,
     v: vec.Vec3,
-    material: Material,
+    material: usize,
 };
 
 plane: Plane,
@@ -33,7 +33,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: *const Self, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 

@@ -1,16 +1,17 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
 const vec = @import("../vec.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const BoundingBox = @import("../BoundingBox.zig");
 const degreesToRadians = @import("../utils.zig").degreesToRadians;
+const World = @import("../World.zig");
 
 const Self = @This();
 
 pub const Options = struct {
-    object: *Object,
+    object: usize,
+    bbox: BoundingBox,
     angle: i32,
 };
 
@@ -18,7 +19,7 @@ const Vec1 = @Vector(1, f64);
 const Vec4 = @Vector(4, f64);
 const Vec6 = @Vector(6, f64);
 
-object: *Object,
+object: usize,
 cos_theta: f64,
 sin_theta: f64,
 bbox: BoundingBox,
@@ -27,7 +28,7 @@ pub fn init(options: Options) Self {
     const radians = degreesToRadians(options.angle);
     const cos_theta = @cos(radians);
     const sin_theta = @sin(radians);
-    const bbox = options.object.boundingBox();
+    const bbox = options.bbox;
 
     var min: vec.Point3 = @splat(std.math.inf(f64));
     var max: vec.Point3 = @splat(-std.math.inf(f64));
@@ -73,7 +74,7 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const multipliers: Vec6 = .{
         self.cos_theta,
         self.sin_theta,
@@ -94,7 +95,7 @@ pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit 
         break :blk .init(da[0..3].*, da[3..].*, ray.time);
     };
 
-    var rec = self.object.hit(rand, rotated_ray, ray_t) orelse return null;
+    var rec = world.hit(self.object, rand, rotated_ray, ray_t) orelse return null;
 
     rec.p, rec.normal = blk: {
         const a: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 0, 5, 3, 0, 5, 3 });

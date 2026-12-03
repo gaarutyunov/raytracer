@@ -14,32 +14,4 @@ pub const Material = union(enum) {
     isotropic: @import("materials/Isotropic.zig"),
 
     pub const init = UnionInit(Material).init;
-
-    pub fn emit(
-        self: @This(),
-        u: f64,
-        v: f64,
-        p: vec.Point3,
-    ) vec.Color {
-        return switch (self) {
-            inline else => |m| if (std.meta.hasFn(@TypeOf(m), "emit"))
-                m.emit(u, v, p)
-            else
-                .{ 0, 0, 0 },
-        };
-    }
-
-    pub fn scatter(
-        self: @This(),
-        rand: std.Random,
-        r_in: Ray,
-        rec: Hit,
-    ) ?struct { Ray, Color } {
-        return switch (self) {
-            inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatter"))
-                m.scatter(rand, r_in, rec)
-            else
-                null,
-        };
-    }
 };

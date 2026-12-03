@@ -109,7 +109,7 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         }),
         .camera = try .init(.{
             .max_depth = 50,
-            .samples_per_pixel = 200,
+            .samples_per_pixel = 1000,
             .background_color = .{ 0, 0, 0 },
             .size = .{
                 .image_width = 600,

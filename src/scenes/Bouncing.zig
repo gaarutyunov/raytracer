@@ -1,31 +1,38 @@
 const std = @import("std");
 const Object = @import("../object.zig").Object;
 const Texture = @import("../texture.zig").Texture;
+const Material = @import("../material.zig").Material;
 const Camera = @import("../Camera.zig");
 const vec = @import("../vec.zig");
 const zigimg = @import("zigimg");
+const World = @import("../World.zig");
+const Sphere = @import("../objects/Sphere.zig");
 
 const Self = @This();
 
-world: Object,
+world: World,
 camera: Camera,
 
 pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
-    var world: std.ArrayList(Object) = try .initCapacity(gpa, 1000);
+    var builder: World.Builder = try .init(gpa, .{});
 
-    try world.append(gpa, try .init(.quad, .{
+    _ = try builder.append(gpa, .object, .quad, .{
         .q = .{ -10, 0, -12 },
         .u = .{ 20, 0, 0 },
         .v = .{ 0, 0, 20 },
-        .material = try .init(.lambertian, .{
-            .texture = try .init(.checker, .{
+        .material = try builder.append(gpa, .material, .lambertian, .{
+            .texture = try builder.append(gpa, .texture, .checker, .{
                 .gpa = gpa,
                 .scale = 0.05,
-                .even = .{ .color = .{ 0.2, 0.3, 0.1 } },
-                .odd = .{ .color = .{ 0.9, 0.9, 0.9 } },
+                .even = try builder.append(gpa, .texture, .solid_color, .{
+                    .albedo = .{ 0.2, 0.3, 0.1 },
+                }),
+                .odd = try builder.append(gpa, .texture, .solid_color, .{
+                    .albedo = .{ 0.9, 0.9, 0.9 },
+                }),
             }),
         }),
-    }));
+    });
 
     const n: usize = 22;
 
@@ -41,82 +48,81 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             };
 
             if (vec.length(center - vec.Point3{ 4, 0.2, 0 }) > 0.9) {
-                const sphere: Object = if (choose_mat < 0.8)
-                    try .init(.sphere, .{
+                const sphere: Sphere.Options = if (choose_mat < 0.8)
+                    .{
                         .moving = .{
                             .center1 = center,
                             .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
                             .radius = 0.2,
-                            .material = try .init(.lambertian, .{
-                                .color = vec.random(rand) * vec.random(rand),
+                            .material = try builder.append(gpa, .material, .lambertian, .{
+                                .texture = try builder.append(gpa, .texture, .solid_color, .{
+                                    .albedo = vec.random(rand) * vec.random(rand),
+                                }),
                             }),
                         },
-                    })
+                    }
                 else if (choose_mat < 0.95)
-                    try .init(.sphere, .{
+                    .{
                         .static = .{
                             .center = center,
                             .radius = 0.2,
-                            .material = .{
-                                .metal = .{
-                                    .albedo = vec.randomRange(rand, 0.5, 1.0),
-                                    .fuzz = 0.5 * rand.float(f64),
-                                },
-                            },
+                            .material = try builder.append(gpa, .material, .metal, .{
+                                .albedo = vec.randomRange(rand, 0.5, 1.0),
+                                .fuzz = 0.5 * rand.float(f64),
+                            }),
                         },
-                    })
+                    }
                 else
-                    try .init(.sphere, .{
+                    .{
                         .static = .{
                             .center = center,
                             .radius = 0.2,
-                            .material = .{
-                                .dielectric = .{
-                                    .refraction_index = 1.5,
-                                },
-                            },
+                            .material = try builder.append(gpa, .material, .dielectric, .{
+                                .refraction_index = 1.5,
+                            }),
                         },
-                    });
+                    };
 
-                try world.append(gpa, sphere);
+                _ = try builder.append(gpa, .object, .sphere, sphere);
             }
         }
     }
 
-    try world.appendSlice(gpa, &.{
-        try .init(.sphere, .{
-            .static = .{
-                .center = .{ 0, 1, 0 },
-                .radius = 1.0,
-                .material = .{ .dielectric = .{ .refraction_index = 1.5 } },
-            },
-        }),
-        try .init(.sphere, .{
-            .static = .{
-                .center = .{ -4, 1, 0 },
-                .radius = 1.0,
-                .material = try .init(.lambertian, .{ .color = .{ 0.4, 0.2, 0.1 } }),
-            },
-        }),
-        try .init(.sphere, .{
-            .static = .{
-                .center = .{ 4, 1, 0 },
-                .radius = 1.0,
-                .material = .{
-                    .metal = .{
-                        .albedo = .{ 0.7, 0.6, 0.5 },
-                        .fuzz = 0.0,
-                    },
-                },
-            },
-        }),
+    _ = try builder.append(gpa, .object, .sphere, .{
+        .static = .{
+            .center = .{ 0, 1, 0 },
+            .radius = 1.0,
+            .material = try builder.append(gpa, .material, .dielectric, .{
+                .refraction_index = 1.5,
+            }),
+        },
+    });
+    _ = try builder.append(gpa, .object, .sphere, .{
+        .static = .{
+            .center = .{ -4, 1, 0 },
+            .radius = 1.0,
+            .material = try builder.append(gpa, .material, .lambertian, .{
+                .texture = try builder.append(gpa, .texture, .solid_color, .{
+                    .albedo = .{ 0.4, 0.2, 0.1 },
+                }),
+            }),
+        },
+    });
+    _ = try builder.append(gpa, .object, .sphere, .{
+        .static = .{
+            .center = .{ 4, 1, 0 },
+            .radius = 1.0,
+            .material = try builder.append(gpa, .material, .metal, .{
+                .albedo = .{ 0.7, 0.6, 0.5 },
+                .fuzz = 0.0,
+            }),
+        },
     });
 
+    const world = try builder.build(gpa, .tree);
+
     return .{
-        .world = try .init(.tree, .{
-            .gpa = gpa,
-            .objects = world.items,
-        }),
+        .world = world,
         .camera = try .init(.{
             .focus = .{
                 .defocus_angle = 0.6,

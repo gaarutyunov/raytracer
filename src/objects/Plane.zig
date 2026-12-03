@@ -11,16 +11,16 @@ pub const Options = struct {
     q: vec.Point3,
     u: vec.Vec3,
     v: vec.Vec3,
-    material: Material,
+    material: usize,
 };
 
 q: vec.Point3,
 u: vec.Vec3,
 v: vec.Vec3,
-material: Material,
+material: usize,
 bbox: BoundingBox,
 
-pub fn init(q: vec.Point3, u: vec.Vec3, v: vec.Vec3, material: Material) Self {
+pub fn init(q: vec.Point3, u: vec.Vec3, v: vec.Vec3, material: usize) Self {
     return .{
         .q = q,
         .u = u,
@@ -55,5 +55,5 @@ pub fn hit(self: *const Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64
     const alpha = vec.dot(w, vec.cross(planar_hitpt_vector, self.v));
     const beta = vec.dot(w, vec.cross(self.u, planar_hitpt_vector));
 
-    return .{ .init(intersection, normal, t, ray, &self.material), alpha, beta };
+    return .{ .init(intersection, normal, t, ray, self.material), alpha, beta };
 }

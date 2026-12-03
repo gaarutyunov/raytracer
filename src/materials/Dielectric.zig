@@ -22,10 +22,11 @@ pub fn init(options: Options) @This() {
 
 pub fn scatter(
     self: @This(),
+    _: anytype,
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, Color } {
+) ?struct { Ray, Color, f64 } {
     const refraction_index: f64 = if (rec.front_face) (1.0 / self.refraction_index) else self.refraction_index;
 
     const unit_direction = vec.unit(r_in.direction);
@@ -41,7 +42,7 @@ pub fn scatter(
         direction = vec.refract(unit_direction, rec.normal, refraction_index);
     }
 
-    return .{ .init(rec.p, direction, r_in.time), self.albedo };
+    return .{ .init(rec.p, direction, r_in.time), self.albedo, 0 };
 }
 
 fn reflectance(cosine: f64, refraction_index: f64) f64 {

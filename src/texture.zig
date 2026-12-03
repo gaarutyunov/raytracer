@@ -4,6 +4,8 @@ const vec = @import("vec.zig");
 const Interval = @import("Interval.zig");
 const Noise = @import("noise.zig").Noise;
 const UnionInit = @import("utils.zig").UnionInit;
+const Hit = @import("Hit.zig");
+const World = @import("World.zig");
 
 pub const Texture = union(enum) {
     solid_color: struct {
@@ -15,62 +17,39 @@ pub const Texture = union(enum) {
             return .{ .albedo = options.albedo };
         }
 
-        pub fn color(self: @This(), _: f64, _: f64, _: vec.Point3) vec.Color {
+        pub fn color(self: @This(), _: World, _: Hit) vec.Color {
             return self.albedo;
         }
     },
     checker: struct {
         scale: f64,
-        even: *const Texture,
-        odd: *const Texture,
-
-        const TextureOrColor = union(enum) {
-            color: vec.Color,
-            texture: *const Texture,
-        };
+        even: usize,
+        odd: usize,
 
         pub const Options = struct {
             gpa: std.mem.Allocator,
             scale: f64,
-            even: TextureOrColor,
-            odd: TextureOrColor,
+            even: usize,
+            odd: usize,
         };
 
         pub fn init(options: Options) !@This() {
             return .{
                 .scale = options.scale,
-                .even = try createTexture(options.gpa, options.even),
-                .odd = try createTexture(options.gpa, options.odd),
+                .even = options.even,
+                .odd = options.odd,
             };
         }
 
-        fn createTexture(
-            gpa: std.mem.Allocator,
-            txtOrColor: TextureOrColor,
-        ) !*const Texture {
-            return switch (txtOrColor) {
-                .texture => |txt| txt,
-                .color => |c| {
-                    var texture = try gpa.create(Texture);
-                    _ = &texture;
-                    texture.* = try .init(.solid_color, .{
-                        .albedo = c,
-                    });
-
-                    return texture;
-                },
-            };
-        }
-
-        pub fn color(self: @This(), u: f64, v: f64, p: vec.Point3) vec.Color {
-            const iu: i64 = @trunc(@floor(u * 2.0 / self.scale));
-            const iv: i64 = @trunc(@floor(v / self.scale));
+        pub fn color(self: @This(), world: World, rec: Hit) vec.Color {
+            const iu: i64 = @trunc(@floor(rec.u * 2.0 / self.scale));
+            const iv: i64 = @trunc(@floor(rec.v / self.scale));
             const is_even = @mod(iu + iv, 2) == 0;
 
             return if (is_even)
-                self.even.color(u, v, p)
+                world.color(self.even, rec)
             else
-                self.odd.color(u, v, p);
+                world.color(self.even, rec);
         }
     },
     image: struct {
@@ -90,10 +69,10 @@ pub const Texture = union(enum) {
             };
         }
 
-        pub fn color(self: @This(), u: f64, v: f64, _: vec.Point3) vec.Color {
+        pub fn color(self: @This(), _: World, rec: Hit) vec.Color {
             const interval: Interval = .{ .min = 0, .max = 1 };
-            const u_ = interval.clamp(u);
-            const v_ = 1.0 - interval.clamp(v);
+            const u_ = interval.clamp(rec.u);
+            const v_ = 1.0 - interval.clamp(rec.v);
 
             const i: usize = @trunc(u_ * @as(f64, @floatFromInt(self.width)));
             const j: usize = @trunc(v_ * @as(f64, @floatFromInt(self.height)));
@@ -126,10 +105,10 @@ pub const Texture = union(enum) {
         }
     },
     noise: struct {
-        generator: *Noise,
+        generator: usize,
         scale: f64,
 
-        pub const Options = struct { generator: *Noise, scale: f64 };
+        pub const Options = struct { generator: usize, scale: f64 };
 
         pub fn init(options: Options) @This() {
             return .{
@@ -138,22 +117,16 @@ pub const Texture = union(enum) {
             };
         }
 
-        pub fn color(self: @This(), _: f64, _: f64, p: vec.Point3) vec.Color {
-            const noise = self.generator.turbulence(p, 7);
+        pub fn color(self: @This(), world: World, rec: Hit) vec.Color {
+            const noise = world.turbulence(self.generator, rec.p, 7);
             const modifier: vec.Vec3 = @splat(
-                1 + @sin(self.scale * p[2] + 10 * noise),
+                1 + @sin(self.scale * rec.p[2] + 10 * noise),
             );
             return vec.Color{ 0.5, 0.5, 0.5 } * modifier;
         }
     },
 
     pub const init = UnionInit(Texture).init;
-
-    pub fn color(self: Texture, u: f64, v: f64, p: vec.Point3) vec.Color {
-        return switch (self) {
-            inline else => |m| m.color(u, v, p),
-        };
-    }
 };
 
 test "loadImage" {

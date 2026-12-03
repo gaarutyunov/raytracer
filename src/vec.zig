@@ -68,6 +68,19 @@ pub fn randomOnHemisphere(rand: std.Random, normal: Vec3) Vec3 {
     return -on_unit_sphere;
 }
 
+pub fn randomCosineDirection(rand: std.Random) Vec3 {
+    const r1 = rand.float(f64);
+    const r2 = rand.float(f64);
+
+    const phi = 2 * std.math.pi * r1;
+
+    return .{
+        @cos(phi) * @sqrt(r2),
+        @sin(phi) * @sqrt(r2),
+        @sqrt(1 - r2),
+    };
+}
+
 pub fn random(rand: std.Random) Vec3 {
     return .{ rand.float(f64), rand.float(f64), rand.float(f64) };
 }

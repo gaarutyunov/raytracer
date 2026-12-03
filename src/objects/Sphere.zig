@@ -1,6 +1,5 @@
 const std = @import("std");
 const Ray = @import("../Ray.zig");
-const Material = @import("../material.zig").Material;
 const BoundingBox = @import("../BoundingBox.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
@@ -15,18 +14,18 @@ pub const Options = union(enum) {
         center1: Point3,
         center2: Point3,
         radius: f64,
-        material: Material,
+        material: usize,
     },
     static: struct {
         center: Point3,
         radius: f64,
-        material: Material,
+        material: usize,
     },
 };
 
 center: Ray,
 radius: f64,
-material: Material,
+material: usize,
 bbox: BoundingBox,
 
 pub fn init(options: Options) !Self {
@@ -60,7 +59,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: *const Self, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const current_center = self.center.at(ray.time);
     const oc: Vec3 = current_center - ray.origin;
     const a = vec.dot(ray.direction, ray.direction);
@@ -88,7 +87,7 @@ pub fn hit(self: *const Self, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const outward_normal = (p - current_center) /
         @as(Vec3, @splat(self.radius));
 
-    var rec: Hit = .init(p, outward_normal, root, ray, &self.material);
+    var rec: Hit = .init(p, outward_normal, root, ray, self.material);
 
     rec.u, rec.v = pointToUV(outward_normal);
 

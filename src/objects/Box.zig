@@ -6,15 +6,16 @@ const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const vec = @import("../vec.zig");
-const Material = @import("../material.zig").Material;
+const World = @import("../World.zig");
 
 sides: List,
 
 pub const Options = struct {
     gpa: std.mem.Allocator,
+    list: std.ArrayList(Object),
     a: vec.Point3,
     b: vec.Point3,
-    material: Material,
+    material: usize,
 };
 
 pub fn init(options: Options) !@This() {
@@ -28,8 +29,12 @@ pub fn init(options: Options) !@This() {
     const dy: vec.Vec3 = .{ 0, d[1], 0 };
     const dz: vec.Vec3 = .{ 0, 0, d[2] };
 
-    var list: std.ArrayList(Object) = try .initCapacity(options.gpa, 6);
-    try list.appendSlice(options.gpa, &.{
+    const prev_len = options.list.items.len;
+
+    var slice = try options.list.addManyAsSlice(options.gpa, 6);
+    _ = &slice;
+
+    @memcpy(slice, &.{
         try .init(.quad, .{
             .q = .{ min[0], min[1], max[2] },
             .u = dx,
@@ -70,13 +75,20 @@ pub fn init(options: Options) !@This() {
 
     return .{
         .sides = .init(.{
-            .objects = list.items,
+            .objects = blk: {
+                var idx: [6]usize = undefined;
+                inline for (0..6) |i| {
+                    idx[i] = prev_len + i;
+                }
+
+                break :blk idx;
+            },
         }),
     };
 }
 
-pub fn hit(self: *const @This(), rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
-    return self.sides.hit(rand, ray, ray_t);
+pub fn hit(self: @This(), world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+    return self.sides.hit(world, rand, ray, ray_t);
 }
 
 pub fn boundingBox(self: @This()) BoundingBox {

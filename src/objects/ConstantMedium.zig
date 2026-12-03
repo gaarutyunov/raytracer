@@ -1,46 +1,42 @@
 const std = @import("std");
 const vec = @import("../vec.zig");
-const Object = @import("../object.zig").Object;
-const Material = @import("../material.zig").Material;
-const IsotropicOptions = @import("../materials/Isotropic.zig").Options;
-const Texture = @import("../texture.zig").Texture;
 const BoundingBox = @import("../BoundingBox.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
+const World = @import("../World.zig");
 
 const Self = @This();
 
-const TextureOrColor = union(enum) {
-    texture: Texture,
-    color: vec.Color,
-};
-
 pub const Options = struct {
-    boundary: *Object,
+    boundary: usize,
+    bbox: BoundingBox,
     density: f64,
-    material: IsotropicOptions,
+    material: usize,
 };
 
-boundary: *Object,
+boundary: usize,
+bbox: BoundingBox,
 neg_inv_density: f64,
-material: Material,
+material: usize,
 
-pub fn init(options: Options) !Self {
+pub fn init(options: Options) Self {
     return .{
         .boundary = options.boundary,
+        .bbox = options.bbox,
         .neg_inv_density = -1 / options.density,
-        .material = try .init(.isotropic, options.material),
+        .material = options.material,
     };
 }
 
 pub fn boundingBox(self: Self) BoundingBox {
-    return self.boundary.boundingBox();
+    return self.bbox;
 }
 
-pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
-    var rec1 = self.boundary.hit(rand, ray, .universe) orelse return null;
-    var rec2 = self.boundary.hit(
+pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+    var rec1 = world.hit(self.boundary, rand, ray, .universe) orelse return null;
+    var rec2 = world.hit(
+        self.boundary,
         rand,
         ray,
         .{ .min = rec1.t + 0.0001, .max = std.math.inf(f64) },
@@ -66,6 +62,6 @@ pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit 
         .p = ray.at(t),
         .normal = .{ 1, 0, 0 },
         .front_face = true,
-        .mat = &self.material,
+        .mat = self.material,
     };
 }

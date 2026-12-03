@@ -3,34 +3,46 @@ const Ray = @import("../Ray.zig");
 const Texture = @import("../texture.zig").Texture;
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
+const OrthonormalBasis = @import("../OrthonormalBasis.zig");
+const World = @import("../World.zig");
 
-texture: Texture,
+texture: usize,
 
-pub const Options = union(enum) { color: vec.Color, texture: Texture };
+pub const Options = struct { texture: usize };
 
 pub fn init(opts: Options) @This() {
     return .{
-        .texture = switch (opts) {
-            .color => |c| .{
-                .solid_color = .{ .albedo = c },
-            },
-            .texture => |t| t,
-        },
+        .texture = opts.texture,
     };
 }
 
 pub fn scatter(
     self: @This(),
+    world: World,
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color } {
-    var scatter_direction = rec.normal + vec.randomUnit(rand);
+) ?struct { Ray, vec.Color, f64 } {
+    const uvw: OrthonormalBasis = .init(rec.normal);
+    const scatter_direction = uvw.transform(vec.randomCosineDirection(rand));
 
-    if (vec.isNearZero(scatter_direction)) scatter_direction = rec.normal;
+    const scattered: Ray = .init(rec.p, vec.unit(scatter_direction), r_in.time);
 
     return .{
-        .init(rec.p, scatter_direction, r_in.time),
-        self.texture.color(rec.u, rec.v, rec.p),
+        scattered,
+        world.color(self.texture, rec),
+        vec.dot(uvw.axis[2], scattered.direction) / std.math.pi,
     };
+}
+
+pub fn scatteringPDF(
+    _: @This(),
+    _: World,
+    _: std.Random,
+    _: Ray,
+    rec: Hit,
+    scattered: Ray,
+) f64 {
+    const cos_theta = vec.dot(rec.normal, vec.unit(scattered.direction));
+    return if (cos_theta < 0) 0 else cos_theta / std.math.pi;
 }

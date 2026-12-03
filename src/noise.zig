@@ -103,49 +103,4 @@ pub const Noise = union(enum) {
     },
 
     pub const init = UnionInit(Noise).init;
-
-    pub fn initPerlin(rand: std.Random) Noise {
-        var perlin: Noise = .{
-            .perlin = .{},
-        };
-
-        for (0..point_count) |i| {
-            perlin.perlin.randvec[i] = vec.unit(vec.randomRange(rand, -1, 1));
-        }
-
-        perlin.perlin.permute(rand);
-
-        return perlin;
-    }
-
-    pub fn generate(self: Noise, p: vec.Point3) f64 {
-        return switch (self) {
-            inline else => |n| n.generate(p),
-        };
-    }
-
-    pub fn turbulence(self: Noise, p: vec.Point3, comptime depth: usize) f64 {
-        var accum: f64 = 0.0;
-        var temp_p = p;
-        var weight: f64 = 1.0;
-
-        inline for (0..depth) |_| {
-            accum += weight * self.generate(temp_p);
-            weight *= 0.5;
-            temp_p *= @as(vec.Vec3, @splat(2));
-        }
-
-        return @abs(accum);
-    }
 };
-
-test "perlin" {
-    var src: std.Random.DefaultPrng = .init(std.testing.random_seed);
-    const rand = src.random();
-    const noise: Noise = try .init(.perlin, .{
-        .rand = rand,
-    });
-
-    const v = noise.generate(.{ 0, -4, 1 });
-    try std.testing.expectEqual(true, v == 0);
-}

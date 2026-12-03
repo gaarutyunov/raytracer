@@ -3,7 +3,9 @@ const Ray = @import("Ray.zig");
 const vec = @import("vec.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
+const World = @import("World.zig");
 const Object = @import("object.zig").Object;
+const ProbDistribFn = @import("pdf.zig").ProbDistribFn;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
 const Color = vec.Color;
@@ -45,6 +47,8 @@ pixel_delta_u: Vec3,
 pixel_delta_v: Vec3,
 pixel_samples_scale: f64,
 samples_per_pixel: u32,
+sqrt_spp: u32,
+recip_sqrt_spp: f64,
 max_depth: u32,
 defocus_disc_u: Vec3,
 defocus_disc_v: Vec3,
@@ -81,6 +85,10 @@ pub fn init(options: Options) !Self {
 
     const defocus_radius = focus.focus_distance * std.math.tan(degreesToRadians(@trunc(focus.defocus_angle / 2)));
 
+    const sqrt_spp = @sqrt(@as(f64, @floatFromInt(samples_per_pixel)));
+    const pixel_samples_scale = 1.0 / (sqrt_spp * sqrt_spp);
+    const recip_sqrt_spp = 1.0 / sqrt_spp;
+
     return .{
         .pixel00_loc = pixel00_loc,
         .center = center,
@@ -89,12 +97,14 @@ pub fn init(options: Options) !Self {
         .image_width = size.image_width,
         .image_height = image_height,
         .samples_per_pixel = samples_per_pixel,
-        .pixel_samples_scale = 1.0 / @as(f64, @floatFromInt(samples_per_pixel)),
         .max_depth = max_depth,
         .defocus_disc_u = u * @as(Vec3, @splat(defocus_radius)),
         .defocus_disc_v = v * @as(Vec3, @splat(defocus_radius)),
         .defocus_angle = focus.defocus_angle,
         .background_color = options.background_color,
+        .sqrt_spp = @trunc(sqrt_spp),
+        .pixel_samples_scale = pixel_samples_scale,
+        .recip_sqrt_spp = recip_sqrt_spp,
     };
 }
 
@@ -104,7 +114,7 @@ pub fn render(
     io: std.Io,
     pr: std.Progress.Node,
     writer: *std.Io.Writer,
-    world: Object,
+    world: World,
     concurrency: usize,
 ) !usize {
     var group: std.Io.Group = .init;
@@ -117,7 +127,7 @@ pub fn render(
         semaphore: *std.Io.Semaphore,
         camera: Self,
         progress: std.Progress.Node,
-        world: Object,
+        world: World,
 
         pub fn worker(ctx: *@This(), result: []Color, row: usize) !void {
             try ctx.semaphore.wait(ctx.io);
@@ -130,13 +140,16 @@ pub fn render(
             for (0..ctx.camera.image_width) |i| {
                 var pixel_color: Color = .{ 0, 0, 0 };
 
-                for (0..ctx.camera.samples_per_pixel) |_| {
-                    pixel_color += ctx.camera.rayColor(
-                        rand,
-                        ctx.camera.getRay(rand, i, row),
-                        ctx.world,
-                        ctx.camera.max_depth,
-                    );
+                for (0..ctx.camera.sqrt_spp) |s_j| {
+                    for (0..ctx.camera.sqrt_spp) |s_i| {
+                        const r = ctx.camera.getRay(rand, i, row, s_i, s_j);
+                        pixel_color += ctx.camera.rayColor(
+                            rand,
+                            r,
+                            ctx.world,
+                            ctx.camera.max_depth,
+                        );
+                    }
                 }
 
                 result[i] = pixel_color * @as(Vec3, @splat(ctx.camera.pixel_samples_scale));
@@ -181,28 +194,34 @@ pub fn render(
     return written;
 }
 
-fn rayColor(self: Self, rand: std.Random, r: Ray, world: Object, depth: u32) Color {
+fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Color {
     if (depth <= 0) return .{ 0, 0, 0 };
 
     const rec =
-        world.hit(rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
+        world.hitAll(rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
         return self.background_color;
 
-    const color_from_emission = rec.mat.emit(rec.u, rec.v, rec.p);
+    const color_from_emission = world.emit(rec.mat, r, rec);
 
-    const scattered, const attenuation =
-        rec.mat.scatter(rand, r, rec) orelse
+    var scattered, const attenuation, var pdf_value =
+        world.scatter(rec.mat, rand, r, rec) orelse
         return color_from_emission;
 
-    const color_from_scatter = attenuation *
-        self.rayColor(rand, scattered, world, depth - 1);
+    const surface_pdf: ProbDistribFn = .{ .cosine = .{ .basis = .init(rec.normal) } };
+    scattered = .init(rec.p, surface_pdf.generate(rand), r.time);
+    pdf_value = surface_pdf.value(scattered.direction);
+
+    const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
+
+    const color_from_scatter = attenuation * @as(vec.Vec3, @splat(scattering_pdf)) *
+        self.rayColor(rand, scattered, world, depth - 1) / @as(vec.Vec3, @splat(pdf_value));
 
     return color_from_emission + color_from_scatter;
 }
 
-fn getRay(self: Self, rand: std.Random, i: usize, j: usize) Ray {
-    const x = rand.float(f64) - 0.5;
-    const y = rand.float(f64) - 0.5;
+fn getRay(self: Self, rand: std.Random, i: usize, j: usize, s_i: usize, s_j: usize) Ray {
+    const x = (@as(f64, @floatFromInt(s_i)) + rand.float(f64)) * self.recip_sqrt_spp - 0.5;
+    const y = (@as(f64, @floatFromInt(s_j)) + rand.float(f64)) * self.recip_sqrt_spp - 0.5;
     const pixel_sample = self.pixel00_loc +
         @as(Vec3, @splat(@as(f64, @floatFromInt(i)) + x)) * self.pixel_delta_u +
         @as(Vec3, @splat(@as(f64, @floatFromInt(j)) + y)) * self.pixel_delta_v;

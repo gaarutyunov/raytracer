@@ -15,17 +15,18 @@ pub fn init(options: Options) @This() {
 
 pub fn scatter(
     self: @This(),
+    _: anytype,
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color } {
+) ?struct { Ray, vec.Color, f64 } {
     var reflected = vec.reflect(r_in.direction, rec.normal);
     reflected = vec.unit(reflected) + @as(vec.Vec3, @splat(self.fuzz)) * vec.randomUnit(rand);
 
     const scattered: Ray = .init(rec.p, reflected, 0);
 
     if (vec.dot(scattered.direction, rec.normal) > 0) {
-        return .{ .init(rec.p, reflected, r_in.time), self.albedo };
+        return .{ .init(rec.p, reflected, r_in.time), self.albedo, 0 };
     }
 
     return null;

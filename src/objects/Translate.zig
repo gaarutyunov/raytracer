@@ -5,15 +5,16 @@ const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const BoundingBox = @import("../BoundingBox.zig");
+const World = @import("../World.zig");
 
 const Self = @This();
 
 pub const Options = struct {
-    object: *Object,
+    object: usize,
     offset: vec.Vec3,
 };
 
-object: *Object,
+object: usize,
 offset: vec.Vec3,
 bbox: BoundingBox,
 
@@ -25,10 +26,10 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: *const Self, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
     const offset_r: Ray = .init(ray.origin - self.offset, ray.direction, ray.time);
 
-    var rec = self.object.hit(rand, offset_r, ray_t) orelse return null;
+    var rec = world.hit(self.object, rand, offset_r, ray_t) orelse return null;
 
     rec.p += self.offset;
 

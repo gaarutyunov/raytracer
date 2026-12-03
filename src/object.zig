@@ -3,6 +3,7 @@ const vec = @import("vec.zig");
 const Ray = @import("Ray.zig");
 const Hit = @import("Hit.zig");
 const Interval = @import("Interval.zig");
+const World = @import("World.zig");
 const Material = @import("material.zig").Material;
 const BoundingBox = @import("BoundingBox.zig");
 const UnionInit = @import("utils.zig").UnionInit;
@@ -24,9 +25,9 @@ pub const Object = union(enum) {
 
     pub const init = UnionInit(Object).init;
 
-    pub fn hit(self: *const Object, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
-        return switch (self.*) {
-            inline else => |*m| m.hit(rand, ray, ray_t),
+    pub fn hit(self: Object, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+        return switch (self) {
+            inline else => |m| m.hit(world, rand, ray, ray_t),
         };
     }
 
