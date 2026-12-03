@@ -10,7 +10,6 @@
 ![alt](out/primitives.png)
 ![alt](out/simple_light.png)
 ![alt](out/cornell_smoke.png)
-![alt](out/cornell_box.png)
 ![alt](out/the_next_week.png)
 
 ## References
