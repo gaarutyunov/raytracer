@@ -2,6 +2,7 @@ const std = @import("std");
 const Ray = @import("../Ray.zig");
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
+const Scatter = @import("../Scatter.zig");
 
 albedo: vec.Color,
 fuzz: f64,
@@ -18,15 +19,16 @@ pub fn scatter(
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color, f64 } {
+) ?Scatter {
     var reflected = vec.reflect(r_in.direction, rec.normal);
     reflected = vec.unit(reflected) + @as(vec.Vec3, @splat(self.fuzz)) * vec.randomUnit(rand);
 
-    const scattered: Ray = .init(rec.p, reflected, 0);
-
-    if (vec.dot(scattered.direction, rec.normal) > 0) {
-        return .{ .init(rec.p, reflected, r_in.time), self.albedo, 0 };
-    }
-
-    return null;
+    return .{
+        .attenuation = self.albedo,
+        .behaviour = .{
+            .specular = .{
+                .ray = .init(rec.p, reflected, r_in.time),
+            },
+        },
+    };
 }

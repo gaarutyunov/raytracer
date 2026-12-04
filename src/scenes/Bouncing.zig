@@ -45,8 +45,8 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             };
 
             if (vec.length(center - vec.Point3{ 4, 0.2, 0 }) > 0.9) {
-                const sphere: Sphere.Options = if (choose_mat < 0.8)
-                    .{
+                if (choose_mat < 0.8) {
+                    _ = try builder.append(gpa, .object, .sphere, .{
                         .moving = .{
                             .center1 = center,
                             .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
@@ -57,9 +57,9 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                                 }),
                             }),
                         },
-                    }
-                else if (choose_mat < 0.95)
-                    .{
+                    });
+                } else if (choose_mat < 0.95) {
+                    _ = try builder.append(gpa, .object, .sphere, .{
                         .static = .{
                             .center = center,
                             .radius = 0.2,
@@ -68,9 +68,9 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                                 .fuzz = 0.5 * rand.float(f64),
                             }),
                         },
-                    }
-                else
-                    .{
+                    });
+                } else {
+                    _ = try builder.append(gpa, .object, .sphere, .{
                         .static = .{
                             .center = center,
                             .radius = 0.2,
@@ -78,9 +78,15 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                                 .refraction_index = 1.5,
                             }),
                         },
-                    };
-
-                _ = try builder.append(gpa, .object, .sphere, sphere);
+                    });
+                    _ = try builder.append(gpa, .light, .sphere, .{
+                        .static = .{
+                            .center = center,
+                            .radius = 0.2,
+                            .material = 0,
+                        },
+                    });
+                }
             }
         }
     }
@@ -92,6 +98,13 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             .material = try builder.append(gpa, .material, .dielectric, .{
                 .refraction_index = 1.5,
             }),
+        },
+    });
+    _ = try builder.append(gpa, .light, .sphere, .{
+        .static = .{
+            .center = .{ 0, 1, 0 },
+            .radius = 1.0,
+            .material = 0,
         },
     });
     _ = try builder.append(gpa, .object, .sphere, .{
@@ -117,8 +130,10 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     });
 
     return .{
-        .world = try builder.build(gpa, .tree),
+        .world = try builder.build(gpa, .tree, &.{}),
         .camera = try .init(.{
+            .max_depth = 50,
+            .samples_per_pixel = 10000,
             .focus = .{
                 .defocus_angle = 0.6,
             },

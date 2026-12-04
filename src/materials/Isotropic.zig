@@ -2,6 +2,7 @@ const std = @import("std");
 const Ray = @import("../Ray.zig");
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
+const Scatter = @import("../Scatter.zig");
 const World = @import("../World.zig");
 
 texture: usize,
@@ -17,14 +18,13 @@ pub fn init(opts: Options) @This() {
 pub fn scatter(
     self: @This(),
     world: World,
-    rand: std.Random,
-    r_in: Ray,
+    _: std.Random,
+    _: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color, f64 } {
+) ?Scatter {
     return .{
-        .init(rec.p, vec.randomUnit(rand), r_in.time),
-        world.color(self.texture, rec),
-        1.0 / (4.0 * std.math.pi),
+        .behaviour = .{ .diffuse = .{ .pdf = .{ .sphere = .{} } } },
+        .attenuation = world.color(self.texture, rec),
     };
 }
 

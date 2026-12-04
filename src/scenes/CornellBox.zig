@@ -1,115 +1,137 @@
 const std = @import("std");
-const Object = @import("../object.zig").Object;
-const Texture = @import("../texture.zig").Texture;
-const Material = @import("../material.zig").Material;
 const Camera = @import("../Camera.zig");
 const vec = @import("../vec.zig");
 const zigimg = @import("zigimg");
+const World = @import("../World.zig");
 
 const Self = @This();
 
-world: Object,
+world: World,
 camera: Camera,
 
 pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     _ = rand;
 
-    var list: std.ArrayList(Object) = try .initCapacity(gpa, 10);
-    const red: Material = try .init(.lambertian, .{ .color = .{ 0.65, 0.05, 0.05 } });
-    const white: Material = try .init(.lambertian, .{ .color = .{ 0.73, 0.73, 0.73 } });
-    const green: Material = try .init(.lambertian, .{ .color = .{ 0.12, 0.45, 0.15 } });
-    const light: Material = try .init(.diffuse_light, .{ .color = .{ 15, 15, 15 } });
+    var builder: World.Builder = try .init(gpa, .{});
 
-    try list.appendSlice(gpa, &.{
-        try .init(.quad, .{
+    const red = try builder.append(gpa, .material, .lambertian, .{
+        .texture = try builder.append(gpa, .texture, .solid_color, .{
+            .albedo = .{ 0.65, 0.05, 0.05 },
+        }),
+    });
+    const white = try builder.append(gpa, .material, .lambertian, .{
+        .texture = try builder.append(gpa, .texture, .solid_color, .{
+            .albedo = @splat(0.73),
+        }),
+    });
+    const green = try builder.append(gpa, .material, .lambertian, .{
+        .texture = try builder.append(gpa, .texture, .solid_color, .{
+            .albedo = .{ 0.12, 0.45, 0.15 },
+        }),
+    });
+    const light = try builder.append(gpa, .material, .diffuse_light, .{
+        .texture = try builder.append(gpa, .texture, .solid_color, .{
+            .albedo = @splat(15),
+        }),
+    });
+
+    var objects: []usize = try gpa.alloc(usize, 8);
+    _ = &objects;
+
+    @memcpy(objects, &[_]usize{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 555, 0, 0 },
             .u = .{ 0, 555, 0 },
             .v = .{ 0, 0, 555 },
             .material = green,
         }),
-        try .init(.quad, .{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 0, 0, 0 },
             .u = .{ 0, 555, 0 },
             .v = .{ 0, 0, 555 },
             .material = red,
         }),
-        try .init(.quad, .{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 343, 554, 332 },
             .u = .{ -130, 0, 0 },
             .v = .{ 0, 0, -105 },
             .material = light,
         }),
-        try .init(.quad, .{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 0, 0, 0 },
             .u = .{ 555, 0, 0 },
             .v = .{ 0, 0, 555 },
             .material = white,
         }),
-        try .init(.quad, .{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 555, 555, 555 },
             .u = .{ -555, 0, 0 },
             .v = .{ 0, 0, -555 },
             .material = white,
         }),
-        try .init(.quad, .{
+        try builder.append(gpa, .object, .quad, .{
             .q = .{ 0, 0, 555 },
             .u = .{ 555, 0, 0 },
             .v = .{ 0, 555, 0 },
             .material = white,
         }),
         blk: {
-            const box = try gpa.create(Object);
-
-            box.* = try .init(.box, .{
-                .gpa = gpa,
+            const sides = try builder.addMany(gpa, .object, 6);
+            const box = try builder.append(gpa, .object, .box, .{
+                .all = builder.objects.items,
+                .objects = sides,
                 .a = .{ 0, 0, 0 },
                 .b = .{ 165, 330, 165 },
-                .material = white,
+                .material = try builder.append(gpa, .material, .metal, .{
+                    .albedo = .{ 0.8, 0.85, 0.88 },
+                    .fuzz = 0.0,
+                }),
             });
-
-            const rotate_y = try gpa.create(Object);
-
-            rotate_y.* = try .init(.rotate_y, .{
+            const rotate_y = try builder.append(gpa, .object, .rotate_y, .{
                 .object = box,
+                .bbox = builder.objects.items[box].boundingBox(),
                 .angle = 15,
             });
-
-            break :blk try .init(.translate, .{
+            break :blk try builder.append(gpa, .object, .translate, .{
                 .object = rotate_y,
+                .bbox = builder.objects.items[rotate_y].boundingBox(),
                 .offset = .{ 265, 0, 295 },
             });
         },
-        blk: {
-            const box = try gpa.create(Object);
+        try builder.append(gpa, .object, .sphere, .{
+            .static = .{
+                .center = .{ 190, 90, 190 },
+                .radius = 90,
+                .material = try builder.append(gpa, .material, .dielectric, .{
+                    .refraction_index = 1.5,
+                }),
+            },
+        }),
+    });
 
-            box.* = try .init(.box, .{
-                .gpa = gpa,
-                .a = .{ 0, 0, 0 },
-                .b = .{ 165, 165, 165 },
-                .material = white,
-            });
-
-            const rotate_y = try gpa.create(Object);
-
-            rotate_y.* = try .init(.rotate_y, .{
-                .object = box,
-                .angle = -18,
-            });
-
-            break :blk try .init(.translate, .{
-                .object = rotate_y,
-                .offset = .{ 130, 0, 65 },
-            });
+    _ = try builder.append(gpa, .light, .quad, .{
+        .q = .{ 343, 554, 332 },
+        .u = .{ -130, 0, 0 },
+        .v = .{ 0, 0, -105 },
+        .material = 0,
+    });
+    _ = try builder.append(gpa, .light, .sphere, .{
+        .static = .{
+            .center = .{ 190, 90, 190 },
+            .radius = 90,
+            .material = 0,
         },
     });
 
     return .{
-        .world = try .init(.list, .{
-            .objects = list.items,
-        }),
+        .world = try builder.build(
+            gpa,
+            .list,
+            objects,
+        ),
         .camera = try .init(.{
             .max_depth = 50,
-            .samples_per_pixel = 1000,
+            .samples_per_pixel = 10000,
             .background_color = .{ 0, 0, 0 },
             .size = .{
                 .image_width = 600,

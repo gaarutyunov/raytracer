@@ -3,6 +3,7 @@ const BoundingBox = @import("BoundingBox.zig");
 const Ray = @import("Ray.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
+const Scatter = @import("Scatter.zig");
 const vec = @import("vec.zig");
 const UnionInit = @import("utils.zig").UnionInit;
 
@@ -23,7 +24,13 @@ pub const Object = union(enum) {
 
     pub const init = UnionInit(Object).init;
 
-    pub fn hit(self: Object, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+    pub fn hit(
+        self: Object,
+        world: World,
+        rand: std.Random,
+        ray: Ray,
+        ray_t: Interval,
+    ) ?Hit {
         return switch (self) {
             inline else => |m| m.hit(world, rand, ray, ray_t),
         };
@@ -61,8 +68,10 @@ pub const Noise = union(enum) {
     pub const init = UnionInit(Noise).init;
 };
 
-root: Object,
+root: usize,
+root_light: usize,
 objects: []const Object,
+lights: []const Object,
 materials: []const Material,
 textures: []const Texture,
 noises: []const Noise,
@@ -70,6 +79,7 @@ noises: []const Noise,
 pub const Builder = struct {
     const Sizes = struct {
         objects: usize = 1000,
+        lights: usize = 10,
         materials: usize = 1000,
         textures: usize = 1000,
         noises: usize = 10,
@@ -77,12 +87,14 @@ pub const Builder = struct {
 
     const Entity = union(enum) {
         object: Object,
+        light: Object,
         material: Material,
         texture: Texture,
         noise: Noise,
     };
 
     objects: std.ArrayList(Object),
+    lights: std.ArrayList(Object),
     materials: std.ArrayList(Material),
     textures: std.ArrayList(Texture),
     noises: std.ArrayList(Noise),
@@ -90,10 +102,46 @@ pub const Builder = struct {
     pub fn init(gpa: std.mem.Allocator, sizes: Sizes) !Builder {
         return .{
             .objects = try .initCapacity(gpa, sizes.objects),
+            .lights = try .initCapacity(gpa, sizes.lights),
             .materials = try .initCapacity(gpa, sizes.materials),
             .textures = try .initCapacity(gpa, sizes.textures),
             .noises = try .initCapacity(gpa, sizes.noises),
         };
+    }
+
+    pub fn addMany(
+        self: *Builder,
+        gpa: std.mem.Allocator,
+        comptime entity: std.meta.Tag(Entity),
+        n: usize,
+    ) ![]usize {
+        const prev_len = switch (entity) {
+            .object => blk: {
+                _ = try self.objects.addManyAsSlice(gpa, n);
+                break :blk self.objects.items.len - n;
+            },
+            .light => blk: {
+                _ = try self.lights.addManyAsSlice(gpa, n);
+                break :blk self.lights.items.len - n;
+            },
+            .texture => blk: {
+                _ = try self.textures.addManyAsSlice(gpa, n);
+                break :blk self.textures.items.len - n;
+            },
+            .material => blk: {
+                _ = try self.materials.addManyAsSlice(gpa, n);
+                break :blk self.materials.items.len - n;
+            },
+            .noise => blk: {
+                _ = try self.noises.addManyAsSlice(gpa, n);
+                break :blk self.noises.items.len - n;
+            },
+        };
+        var idx: []usize = try gpa.alloc(usize, n);
+        for (0..n) |i| {
+            idx[i] = prev_len + i;
+        }
+        return idx;
     }
 
     pub fn append(
@@ -113,6 +161,10 @@ pub const Builder = struct {
                 try self.objects.append(gpa, el);
                 return self.objects.items.len - 1;
             },
+            .light => {
+                try self.lights.append(gpa, el);
+                return self.lights.items.len - 1;
+            },
             .material => {
                 try self.materials.append(gpa, el);
                 return self.materials.items.len - 1;
@@ -128,39 +180,63 @@ pub const Builder = struct {
         };
     }
 
-    pub fn build(self: *Builder, gpa: std.mem.Allocator, root: enum { tree, list }) !World {
+    pub fn build(
+        self: *Builder,
+        gpa: std.mem.Allocator,
+        root: enum { tree, list },
+        idx: []usize,
+    ) !World {
+        const root_object_idx = self.objects.items.len;
+        const root_object = try self.objects.addOne(gpa);
+
         const objects = try self.objects.toOwnedSlice(gpa);
-        const idx = blk: {
-            var idx: []usize = try gpa.alloc(usize, objects.len);
-            for (0..objects.len) |i| {
-                idx[i] = i;
+        const indexes = if (idx.len == 0) blk: {
+            var idxs: []usize = try gpa.alloc(usize, objects.len - 1);
+            for (0..objects.len - 1) |i| {
+                idxs[i] = i;
             }
-            break :blk idx;
+            break :blk idxs;
+        } else idx;
+
+        root_object.* = switch (root) {
+            .tree => try .init(.tree, .{
+                .gpa = gpa,
+                .objects = indexes,
+                .all = objects,
+            }),
+            .list => try .init(.list, .{
+                .objects = indexes,
+                .all = objects,
+            }),
         };
 
+        const root_light_idx = self.lights.items.len;
+        const root_light = try self.lights.addOne(gpa);
+
+        const lights = try self.lights.toOwnedSlice(gpa);
+
+        root_light.* = try .init(.list, .{
+            .objects = blk: {
+                var idxs: []usize = try gpa.alloc(usize, lights.len - 1);
+                for (0..lights.len - 1) |i| {
+                    idxs[i] = i;
+                }
+                break :blk idxs;
+            },
+            .all = lights,
+        });
+
         return .{
+            .root = root_object_idx,
+            .root_light = root_light_idx,
             .objects = objects,
+            .lights = lights,
             .materials = try self.materials.toOwnedSlice(gpa),
             .textures = try self.textures.toOwnedSlice(gpa),
             .noises = try self.noises.toOwnedSlice(gpa),
-            .root = switch (root) {
-                .tree => try .init(.tree, .{
-                    .gpa = gpa,
-                    .objects = idx,
-                    .all = objects,
-                }),
-                .list => try .init(.list, .{
-                    .objects = idx,
-                    .all = objects,
-                }),
-            },
         };
     }
 };
-
-pub fn hitAll(self: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
-    return self.root.hit(self, rand, ray, ray_t);
-}
 
 pub fn hit(
     self: World,
@@ -171,6 +247,35 @@ pub fn hit(
 ) ?Hit {
     return switch (self.objects[object_id]) {
         inline else => |m| m.hit(self, rand, ray, ray_t),
+    };
+}
+
+pub fn pdfValue(
+    self: World,
+    light_id: usize,
+    rand: std.Random,
+    origin: vec.Point3,
+    direction: vec.Vec3,
+) f64 {
+    return switch (self.lights[light_id]) {
+        inline else => |m| if (std.meta.hasFn(@TypeOf(m), "pdfValue"))
+            m.pdfValue(self, rand, origin, direction)
+        else
+            0,
+    };
+}
+
+pub fn random(
+    self: World,
+    light_id: usize,
+    rand: std.Random,
+    origin: vec.Point3,
+) vec.Vec3 {
+    return switch (self.lights[light_id]) {
+        inline else => |m| if (std.meta.hasFn(@TypeOf(m), "random"))
+            m.random(self, rand, origin)
+        else
+            .{ 1, 0, 0 },
     };
 }
 
@@ -190,7 +295,7 @@ pub fn emit(
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "emit"))
             m.emit(self, r_in, rec)
         else
-            .{ 0, 0, 0 },
+            @splat(0),
     };
 }
 
@@ -200,7 +305,7 @@ pub fn scatter(
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color, f64 } {
+) ?Scatter {
     return switch (self.materials[material_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatter"))
             m.scatter(self, rand, r_in, rec)

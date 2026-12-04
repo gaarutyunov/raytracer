@@ -4,7 +4,8 @@ const vec = @import("vec.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
 const World = @import("World.zig");
-const ProbDistribFn = @import("pdf.zig").ProbDistribFn;
+const pdf = @import("pdf.zig");
+const ProbDistribFn = pdf.ProbDistribFn;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
 const Color = vec.Color;
@@ -197,25 +198,40 @@ fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Colo
     if (depth <= 0) return .{ 0, 0, 0 };
 
     const rec =
-        world.hitAll(rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
+        world.hit(world.root, rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
         return self.background_color;
 
     const color_from_emission = world.emit(rec.mat, r, rec);
 
-    var scattered, const attenuation, var pdf_value =
+    const scat_rec =
         world.scatter(rec.mat, rand, r, rec) orelse
         return color_from_emission;
 
-    const surface_pdf: ProbDistribFn = .{ .cosine = .{ .basis = .init(rec.normal) } };
-    scattered = .init(rec.p, surface_pdf.generate(rand), r.time);
-    pdf_value = surface_pdf.value(scattered.direction);
+    return switch (scat_rec.behaviour) {
+        .specular => |s| scat_rec.attenuation *
+            self.rayColor(rand, s.ray, world, depth - 1),
+        .diffuse => |s| blk: {
+            const p0: ProbDistribFn = .{
+                .object = .{
+                    .object = world.root_light,
+                    .origin = rec.p,
+                },
+            };
+            const mix: pdf.Mix = .{ .p0 = p0, .p1 = s.pdf };
 
-    const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
+            const scattered: Ray = .init(rec.p, mix.generate(world, rand), r.time);
+            const pdf_value = mix.value(world, rand, scattered.direction);
 
-    const color_from_scatter = attenuation * @as(vec.Vec3, @splat(scattering_pdf)) *
-        self.rayColor(rand, scattered, world, depth - 1) / @as(vec.Vec3, @splat(pdf_value));
+            const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
 
-    return color_from_emission + color_from_scatter;
+            const color_from_scatter = scat_rec.attenuation *
+                @as(vec.Vec3, @splat(scattering_pdf)) *
+                self.rayColor(rand, scattered, world, depth - 1) /
+                @as(vec.Vec3, @splat(pdf_value));
+
+            break :blk color_from_emission + color_from_scatter;
+        },
+    };
 }
 
 fn getRay(self: Self, rand: std.Random, i: usize, j: usize, s_i: usize, s_j: usize) Ray {

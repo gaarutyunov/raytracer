@@ -5,6 +5,7 @@ const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const Plane = @import("Plane.zig");
+const World = @import("../World.zig");
 
 const Self = @This();
 
@@ -39,6 +40,32 @@ pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hi
     rec.u, rec.v = isInterior(alpha, beta) orelse return null;
 
     return rec;
+}
+
+pub fn pdfValue(
+    self: Self,
+    world: World,
+    rand: std.Random,
+    origin: vec.Point3,
+    direction: vec.Vec3,
+) f64 {
+    const rec = self.hit(world, rand, .init(origin, direction, 0), .{
+        .min = 0.001,
+        .max = std.math.inf(f64),
+    }) orelse return 0;
+
+    const distance_squared = rec.t * rec.t * vec.dot(direction, direction);
+    const cosine = @abs(vec.dot(direction, rec.normal) / vec.length(direction));
+
+    return distance_squared / (cosine * self.plane.area());
+}
+
+pub fn random(self: Self, _: World, rand: std.Random, origin: vec.Point3) vec.Vec3 {
+    const p = self.plane.q +
+        @as(vec.Vec3, @splat(rand.float(f64))) * self.plane.u +
+        @as(vec.Vec3, @splat(rand.float(f64))) * self.plane.v;
+
+    return p - origin;
 }
 
 fn isInterior(a: f64, b: f64) ?struct { f64, f64 } {

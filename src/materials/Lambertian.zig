@@ -2,8 +2,8 @@ const std = @import("std");
 const Ray = @import("../Ray.zig");
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
-const OrthonormalBasis = @import("../OrthonormalBasis.zig");
 const World = @import("../World.zig");
+const Scatter = @import("../Scatter.zig");
 
 texture: usize,
 
@@ -18,19 +18,21 @@ pub fn init(opts: Options) @This() {
 pub fn scatter(
     self: @This(),
     world: World,
-    rand: std.Random,
-    r_in: Ray,
+    _: std.Random,
+    _: Ray,
     rec: Hit,
-) ?struct { Ray, vec.Color, f64 } {
-    const uvw: OrthonormalBasis = .init(rec.normal);
-    const scatter_direction = uvw.transform(vec.randomCosineDirection(rand));
-
-    const scattered: Ray = .init(rec.p, vec.unit(scatter_direction), r_in.time);
-
+) ?Scatter {
     return .{
-        scattered,
-        world.color(self.texture, rec),
-        vec.dot(uvw.axis[2], scattered.direction) / std.math.pi,
+        .behaviour = .{
+            .diffuse = .{
+                .pdf = .{
+                    .cosine = .{
+                        .basis = .init(rec.normal),
+                    },
+                },
+            },
+        },
+        .attenuation = world.color(self.texture, rec),
     };
 }
 

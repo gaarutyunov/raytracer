@@ -4,6 +4,8 @@ const BoundingBox = @import("../BoundingBox.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const vec = @import("../vec.zig");
+const World = @import("../World.zig");
+const OrthonormalBasis = @import("../OrthonormalBasis.zig");
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
 
@@ -101,4 +103,44 @@ fn pointToUV(p: Point3) struct { f64, f64 } {
         phi / (2 * std.math.pi), // 𝑢=𝜙/2𝜋
         theta / std.math.pi, // 𝑣=𝜃/𝜋
     };
+}
+
+pub fn pdfValue(
+    self: Self,
+    world: World,
+    rand: std.Random,
+    origin: vec.Point3,
+    direction: vec.Vec3,
+) f64 {
+    _ = self.hit(world, rand, .init(origin, direction, 0), .{
+        .min = 0.001,
+        .max = std.math.inf(f64),
+    }) orelse return 0;
+
+    const dir = self.center.at(0) - origin;
+    const distance_squared = vec.dot(dir, dir);
+    const cos_theta_max = @sqrt(1 - self.radius * self.radius / distance_squared);
+    const solid_angle = 2 * std.math.pi * (1 - cos_theta_max);
+
+    return 1 / solid_angle;
+}
+
+pub fn random(self: Self, _: World, rand: std.Random, origin: vec.Point3) vec.Vec3 {
+    const direction = self.center.at(0) - origin;
+    const distance_squared = vec.dot(direction, direction);
+    const onb: OrthonormalBasis = .init(direction);
+
+    return onb.transform(self.randomToSphere(rand, distance_squared));
+}
+
+fn randomToSphere(self: Self, rand: std.Random, distance_squared: f64) vec.Vec3 {
+    const r1 = rand.float(f64);
+    const r2 = rand.float(f64);
+    const z = 1 + r2 * (@sqrt(1 - self.radius * self.radius / distance_squared) - 1);
+
+    const phi = 2 * std.math.pi * r1;
+    const x = @cos(phi) * @sqrt(1 - z * z);
+    const y = @sin(phi) * @sqrt(1 - z * z);
+
+    return .{ x, y, z };
 }

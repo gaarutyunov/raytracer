@@ -10,8 +10,8 @@ const World = @import("../World.zig");
 sides: List,
 
 pub const Options = struct {
-    gpa: std.mem.Allocator,
-    list: std.ArrayList(World.Object),
+    objects: []usize,
+    all: []World.Object,
     a: vec.Point3,
     b: vec.Point3,
     material: usize,
@@ -28,12 +28,7 @@ pub fn init(options: Options) !@This() {
     const dy: vec.Vec3 = .{ 0, d[1], 0 };
     const dz: vec.Vec3 = .{ 0, 0, d[2] };
 
-    const prev_len = options.list.items.len;
-
-    var slice = try options.list.addManyAsSlice(options.gpa, 6);
-    _ = &slice;
-
-    @memcpy(slice, &.{
+    const objects: [6]World.Object = .{
         try .init(.quad, .{
             .q = .{ min[0], min[1], max[2] },
             .u = dx,
@@ -70,18 +65,18 @@ pub fn init(options: Options) !@This() {
             .v = dz,
             .material = options.material,
         }), // bottom
-    });
+
+    };
+
+    const first_idx = options.objects[0];
+    const last_idx = options.objects[options.objects.len - 1];
+
+    @memcpy(options.all[first_idx .. last_idx + 1], &objects);
 
     return .{
         .sides = .init(.{
-            .objects = blk: {
-                var idx: [6]usize = undefined;
-                inline for (0..6) |i| {
-                    idx[i] = prev_len + i;
-                }
-
-                break :blk idx;
-            },
+            .objects = options.objects,
+            .all = options.all,
         }),
     };
 }

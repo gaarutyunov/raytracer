@@ -2,6 +2,7 @@ const std = @import("std");
 const Ray = @import("../Ray.zig");
 const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
+const Scatter = @import("../Scatter.zig");
 const Color = vec.Color;
 
 albedo: Color = .{ 1.0, 1.0, 1.0 },
@@ -25,7 +26,7 @@ pub fn scatter(
     rand: std.Random,
     r_in: Ray,
     rec: Hit,
-) ?struct { Ray, Color, f64 } {
+) ?Scatter {
     const refraction_index: f64 = if (rec.front_face) (1.0 / self.refraction_index) else self.refraction_index;
 
     const unit_direction = vec.unit(r_in.direction);
@@ -41,7 +42,14 @@ pub fn scatter(
         direction = vec.refract(unit_direction, rec.normal, refraction_index);
     }
 
-    return .{ .init(rec.p, direction, r_in.time), self.albedo, 0 };
+    return .{
+        .attenuation = self.albedo,
+        .behaviour = .{
+            .specular = .{
+                .ray = .init(rec.p, direction, r_in.time),
+            },
+        },
+    };
 }
 
 fn reflectance(cosine: f64, refraction_index: f64) f64 {

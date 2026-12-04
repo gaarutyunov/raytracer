@@ -11,6 +11,7 @@ const Self = @This();
 pub const Options = struct {
     object: usize,
     offset: vec.Vec3,
+    bbox: BoundingBox,
 };
 
 object: usize,
@@ -21,7 +22,7 @@ pub fn init(options: Options) Self {
     return .{
         .object = options.object,
         .offset = options.offset,
-        .bbox = options.object.boundingBox().addOffset(options.offset),
+        .bbox = options.bbox.addOffset(options.offset),
     };
 }
 

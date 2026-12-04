@@ -36,6 +36,10 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
+pub fn area(self: Self) f64 {
+    return vec.length(vec.cross(self.u, self.v));
+}
+
 pub fn hit(self: *const Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64 } {
     const n = vec.cross(self.u, self.v);
     const normal = vec.unit(n);
