@@ -80,13 +80,6 @@ pub fn main(init: std.process.Init) !void {
                             }),
                         },
                     });
-                    _ = try builder.append(gpa, .light, .sphere, .{
-                        .static = .{
-                            .center = center,
-                            .radius = 0.2,
-                            .material = 0,
-                        },
-                    });
                 }
             }
         }
@@ -99,13 +92,6 @@ pub fn main(init: std.process.Init) !void {
             .material = try builder.append(gpa, .material, .dielectric, .{
                 .refraction_index = 1.5,
             }),
-        },
-    });
-    _ = try builder.append(gpa, .light, .sphere, .{
-        .static = .{
-            .center = .{ 0, 1, 0 },
-            .radius = 1.0,
-            .material = 0,
         },
     });
     _ = try builder.append(gpa, .object, .sphere, .{

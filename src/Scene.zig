@@ -25,6 +25,7 @@ pub fn render(
         .root_name = "raytracing",
         .estimated_total_items = self.camera.image_height,
     });
+    defer pr1.end();
 
     const n_threads = if (concurrency == 0)
         try std.Thread.getCpuCount()

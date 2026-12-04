@@ -211,6 +211,8 @@ fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Colo
         .specular => |s| scat_rec.attenuation *
             self.rayColor(rand, s.ray, world, depth - 1),
         .diffuse => |s| blk: {
+            const has_lights = world.lights.len > 1;
+
             const p0: ProbDistribFn = .{
                 .object = .{
                     .object = world.root_light,
@@ -219,8 +221,18 @@ fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Colo
             };
             const mix: pdf.Mix = .{ .p0 = p0, .p1 = s.pdf };
 
-            const scattered: Ray = .init(rec.p, mix.generate(world, rand), r.time);
-            const pdf_value = mix.value(world, rand, scattered.direction);
+            const scattered: Ray = .init(
+                rec.p,
+                if (has_lights)
+                    mix.generate(world, rand)
+                else
+                    s.pdf.generate(world, rand),
+                r.time,
+            );
+            const pdf_value = if (has_lights)
+                mix.value(world, rand, scattered.direction)
+            else
+                s.pdf.value(world, rand, scattered.direction);
 
             const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
 
