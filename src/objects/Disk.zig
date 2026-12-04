@@ -12,12 +12,12 @@ pub const Options = struct {
     q: vec.Point3,
     u: vec.Vec3,
     v: vec.Vec3,
-    r: f64,
-    material: usize,
+    r: vec.Float,
+    material: u32,
 };
 
 plane: Plane,
-r: f64,
+r: vec.Float,
 
 pub fn init(options: Options) !Self {
     return .{
@@ -35,7 +35,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 
@@ -44,7 +44,7 @@ pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hi
     return rec;
 }
 
-fn isInterior(self: Self, a: f64, b: f64) ?struct { f64, f64 } {
+fn isInterior(self: Self, a: vec.Float, b: vec.Float) ?struct { vec.Float, vec.Float } {
     const da = a - 0.5;
     const db = b - 0.5;
     if (@sqrt(da * da + db * db) < self.r) return .{ a, b };

@@ -8,7 +8,9 @@ const Scene = spear.Scene;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const gpa = init.gpa;
+    var arena: std.heap.ArenaAllocator = .init(init.gpa);
+    defer arena.deinit();
+    const gpa = arena.allocator();
 
     var builder: World.Builder = try .init(gpa, .{});
 
@@ -33,10 +35,10 @@ pub fn main(init: std.process.Init) !void {
         }),
     });
 
-    var objects: []usize = try gpa.alloc(usize, 8);
+    var objects: []u32 = try gpa.alloc(u32, 8);
     _ = &objects;
 
-    @memcpy(objects, &[_]usize{
+    @memcpy(objects, &[_]u32{
         try builder.append(gpa, .object, .quad, .{
             .q = .{ 555, 0, 0 },
             .u = .{ 0, 555, 0 },

@@ -6,9 +6,9 @@ const Ray = @This();
 
 origin: Point3,
 direction: Vec3,
-time: f64,
+time: vec.Float,
 
-pub fn init(origin: Point3, direction: Vec3, time: f64) Ray {
+pub fn init(origin: Point3, direction: Vec3, time: vec.Float) Ray {
     return .{
         .origin = origin,
         .direction = direction,
@@ -16,6 +16,6 @@ pub fn init(origin: Point3, direction: Vec3, time: f64) Ray {
     };
 }
 
-pub fn at(self: Ray, t: f64) Point3 {
+pub fn at(self: Ray, t: vec.Float) Point3 {
     return self.origin + @as(Vec3, @splat(t)) * self.direction;
 }

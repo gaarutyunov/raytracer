@@ -8,7 +8,9 @@ const Scene = spear.Scene;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const gpa = init.gpa;
+    var arena: std.heap.ArenaAllocator = .init(init.gpa);
+    defer arena.deinit();
+    const gpa = arena.allocator();
     var prng: std.Random.DefaultPrng = .init(42);
     const rand = prng.random();
 
@@ -32,17 +34,17 @@ pub fn main(init: std.process.Init) !void {
         }),
     });
 
-    const n: usize = 22;
+    const n: u32 = 22;
 
     for (0..n) |i| {
-        const a: f64 = @floatFromInt(@as(i64, @intCast(i)) - n / 2);
+        const a: vec.Float = @floatFromInt(@as(i64, @intCast(i)) - n / 2);
         for (0..n) |j| {
-            const b: f64 = @floatFromInt(@as(i64, @intCast(j)) - n / 2);
-            const choose_mat = rand.float(f64);
+            const b: vec.Float = @floatFromInt(@as(i64, @intCast(j)) - n / 2);
+            const choose_mat = rand.float(vec.Float);
             const center: vec.Point3 = .{
-                a + 0.9 * rand.float(f64),
+                a + 0.9 * rand.float(vec.Float),
                 0.2,
-                b + 0.9 * rand.float(f64),
+                b + 0.9 * rand.float(vec.Float),
             };
 
             if (vec.length(center - vec.Point3{ 4, 0.2, 0 }) > 0.9) {
@@ -50,7 +52,7 @@ pub fn main(init: std.process.Init) !void {
                     _ = try builder.append(gpa, .object, .sphere, .{
                         .moving = .{
                             .center1 = center,
-                            .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(f64), 0 },
+                            .center2 = center + vec.Vec3{ 0, 0.5 * rand.float(vec.Float), 0 },
                             .radius = 0.2,
                             .material = try builder.append(gpa, .material, .lambertian, .{
                                 .texture = try builder.append(gpa, .texture, .solid_color, .{
@@ -66,7 +68,7 @@ pub fn main(init: std.process.Init) !void {
                             .radius = 0.2,
                             .material = try builder.append(gpa, .material, .metal, .{
                                 .albedo = vec.randomRange(rand, 0.5, 1.0),
-                                .fuzz = 0.5 * rand.float(f64),
+                                .fuzz = 0.5 * rand.float(vec.Float),
                             }),
                         },
                     });

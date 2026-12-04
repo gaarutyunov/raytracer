@@ -4,9 +4,9 @@ const vec = @import("../vec.zig");
 const Hit = @import("../Hit.zig");
 const World = @import("../World.zig");
 
-texture: usize,
+texture: u32,
 
-pub const Options = struct { texture: usize };
+pub const Options = struct { texture: u32 };
 
 pub fn init(opts: Options) @This() {
     return .{

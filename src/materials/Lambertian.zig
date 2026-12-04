@@ -5,9 +5,9 @@ const Hit = @import("../Hit.zig");
 const World = @import("../World.zig");
 const Scatter = @import("../Scatter.zig");
 
-texture: usize,
+texture: u32,
 
-pub const Options = struct { texture: usize };
+pub const Options = struct { texture: u32 };
 
 pub fn init(opts: Options) @This() {
     return .{
@@ -18,7 +18,7 @@ pub fn init(opts: Options) @This() {
 pub fn scatter(
     self: @This(),
     world: World,
-    _: std.Random,
+    _: anytype,
     _: Ray,
     rec: Hit,
 ) ?Scatter {
@@ -39,11 +39,11 @@ pub fn scatter(
 pub fn scatteringPDF(
     _: @This(),
     _: World,
-    _: std.Random,
+    _: anytype,
     _: Ray,
     rec: Hit,
     scattered: Ray,
-) f64 {
+) vec.Float {
     const cos_theta = vec.dot(rec.normal, vec.unit(scattered.direction));
     return if (cos_theta < 0) 0 else cos_theta / std.math.pi;
 }

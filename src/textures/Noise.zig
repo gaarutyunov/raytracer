@@ -2,10 +2,10 @@ const vec = @import("../vec.zig");
 const World = @import("../World.zig");
 const Hit = @import("../Hit.zig");
 
-generator: usize,
-scale: f64,
+generator: u32,
+scale: vec.Float,
 
-pub const Options = struct { generator: usize, scale: f64 };
+pub const Options = struct { generator: u32, scale: vec.Float };
 
 pub fn init(options: Options) @This() {
     return .{

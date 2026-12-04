@@ -5,9 +5,9 @@ const Hit = @import("../Hit.zig");
 const Scatter = @import("../Scatter.zig");
 
 albedo: vec.Color,
-fuzz: f64,
+fuzz: vec.Float,
 
-pub const Options = struct { albedo: vec.Color, fuzz: f64 };
+pub const Options = struct { albedo: vec.Color, fuzz: vec.Float };
 
 pub fn init(options: Options) @This() {
     return .{ .albedo = options.albedo, .fuzz = options.fuzz };
@@ -16,7 +16,7 @@ pub fn init(options: Options) @This() {
 pub fn scatter(
     self: @This(),
     _: anytype,
-    rand: std.Random,
+    rand: anytype,
     r_in: Ray,
     rec: Hit,
 ) ?Scatter {

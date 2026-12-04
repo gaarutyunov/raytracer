@@ -3,15 +3,15 @@ const vec = @import("../vec.zig");
 const World = @import("../World.zig");
 const Hit = @import("../Hit.zig");
 
-scale: f64,
-even: usize,
-odd: usize,
+scale: vec.Float,
+even: u32,
+odd: u32,
 
 pub const Options = struct {
     gpa: std.mem.Allocator,
-    scale: f64,
-    even: usize,
-    odd: usize,
+    scale: vec.Float,
+    even: u32,
+    odd: u32,
 };
 
 pub fn init(options: Options) !@This() {

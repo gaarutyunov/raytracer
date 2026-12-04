@@ -10,18 +10,18 @@ const World = @import("../World.zig");
 const Self = @This();
 
 pub const Options = struct {
-    object: usize,
+    object: u32,
     bbox: BoundingBox,
     angle: i32,
 };
 
-const Vec1 = @Vector(1, f64);
-const Vec4 = @Vector(4, f64);
-const Vec6 = @Vector(6, f64);
+const Vec1 = @Vector(1, vec.Float);
+const Vec4 = @Vector(4, vec.Float);
+const Vec6 = @Vector(6, vec.Float);
 
-object: usize,
-cos_theta: f64,
-sin_theta: f64,
+object: u32,
+cos_theta: vec.Float,
+sin_theta: vec.Float,
 bbox: BoundingBox,
 
 pub fn init(options: Options) Self {
@@ -30,8 +30,8 @@ pub fn init(options: Options) Self {
     const sin_theta = @sin(radians);
     const bbox = options.bbox;
 
-    var min: vec.Point3 = @splat(std.math.inf(f64));
-    var max: vec.Point3 = @splat(-std.math.inf(f64));
+    var min: vec.Point3 = @splat(std.math.inf(vec.Float));
+    var max: vec.Point3 = @splat(-std.math.inf(vec.Float));
 
     inline for (0..2) |i| {
         inline for (0..2) |j| {
@@ -53,11 +53,11 @@ pub fn init(options: Options) Self {
                         1,
                     };
 
-                    const a = @shuffle(f64, multipliers, undefined, [_]i32{ 0, 5, 3 });
-                    const b = @shuffle(f64, multipliers, undefined, [_]i32{ 1, 4, 0 });
+                    const a = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 0, 5, 3 });
+                    const b = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 1, 4, 0 });
 
-                    break :blk a * @shuffle(f64, xyz, undefined, [_]i32{ 0, 1, 0 }) +
-                        b * @shuffle(f64, xyz, undefined, [_]i32{ 2, 1, 2 });
+                    break :blk a * @shuffle(vec.Float, xyz, undefined, [_]i32{ 0, 1, 0 }) +
+                        b * @shuffle(vec.Float, xyz, undefined, [_]i32{ 2, 1, 2 });
                 };
 
                 min = @min(min, tester);
@@ -74,7 +74,7 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
     const multipliers: Vec6 = .{
         self.cos_theta,
         self.sin_theta,
@@ -85,12 +85,12 @@ pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval
     };
 
     const rotated_ray: Ray = blk: {
-        const a: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 0, 5, 1, 0, 5, 1 });
-        const c: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 3, 4, 0, 3, 4, 0 });
+        const a: Vec6 = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 0, 5, 1, 0, 5, 1 });
+        const c: Vec6 = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 3, 4, 0, 3, 4, 0 });
         const b = ray.origin ++ ray.direction;
-        const d = a * @shuffle(f64, b, undefined, [_]i32{ 0, 1, 0, 3, 4, 3 }) +
-            c * @shuffle(f64, b, undefined, [_]i32{ 2, 1, 2, 5, 4, 5 });
-        const da: [6]f64 = d;
+        const d = a * @shuffle(vec.Float, b, undefined, [_]i32{ 0, 1, 0, 3, 4, 3 }) +
+            c * @shuffle(vec.Float, b, undefined, [_]i32{ 2, 1, 2, 5, 4, 5 });
+        const da: [6]vec.Float = d;
 
         break :blk .init(da[0..3].*, da[3..].*, ray.time);
     };
@@ -98,12 +98,12 @@ pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval
     var rec = world.hit(self.object, rand, rotated_ray, ray_t) orelse return null;
 
     rec.p, rec.normal = blk: {
-        const a: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 0, 5, 3, 0, 5, 3 });
-        const c: Vec6 = @shuffle(f64, multipliers, undefined, [_]i32{ 1, 4, 0, 1, 4, 0 });
+        const a: Vec6 = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 0, 5, 3, 0, 5, 3 });
+        const c: Vec6 = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 1, 4, 0, 1, 4, 0 });
         const b = rec.p ++ rec.normal;
-        const d = a * @shuffle(f64, b, undefined, [_]i32{ 0, 1, 0, 3, 4, 3 }) +
-            c * @shuffle(f64, b, undefined, [_]i32{ 2, 1, 2, 5, 4, 5 });
-        const da: [6]f64 = d;
+        const d = a * @shuffle(vec.Float, b, undefined, [_]i32{ 0, 1, 0, 3, 4, 3 }) +
+            c * @shuffle(vec.Float, b, undefined, [_]i32{ 2, 1, 2, 5, 4, 5 });
+        const da: [6]vec.Float = d;
 
         break :blk .{ da[0..3].*, da[3..].* };
     };
@@ -117,7 +117,7 @@ pub fn boundingBox(self: Self) BoundingBox {
 
 test "vec destructuring" {
     const c: Vec6 = Vec6{ 0, 1, 2, 3, 4, 5 };
-    const cs: [6]f64 = c;
+    const cs: [6]vec.Float = c;
     const a: vec.Vec3 = cs[0..3].*;
     const b: vec.Vec3 = cs[3..].*;
     try std.testing.expectEqual(vec.Vec3{ 0, 1, 2 }, a);

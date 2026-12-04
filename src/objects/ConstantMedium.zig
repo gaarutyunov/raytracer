@@ -9,16 +9,16 @@ const World = @import("../World.zig");
 const Self = @This();
 
 pub const Options = struct {
-    boundary: usize,
+    boundary: u32,
     bbox: BoundingBox,
-    density: f64,
-    material: usize,
+    density: vec.Float,
+    material: u32,
 };
 
-boundary: usize,
+boundary: u32,
 bbox: BoundingBox,
-neg_inv_density: f64,
-material: usize,
+neg_inv_density: vec.Float,
+material: u32,
 
 pub fn init(options: Options) Self {
     return .{
@@ -33,13 +33,13 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
     var rec1 = world.hit(self.boundary, rand, ray, .universe) orelse return null;
     var rec2 = world.hit(
         self.boundary,
         rand,
         ray,
-        .{ .min = rec1.t + 0.0001, .max = std.math.inf(f64) },
+        .{ .min = rec1.t + 0.0001, .max = std.math.inf(vec.Float) },
     ) orelse return null;
 
     if (rec1.t < ray_t.min) rec1.t = ray_t.min;
@@ -51,7 +51,7 @@ pub fn hit(self: Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval
 
     const ray_length = vec.length(ray.direction);
     const distance_inside_boundary = (rec2.t - rec1.t) * ray_length;
-    const hit_distance = self.neg_inv_density * @log(rand.float(f64));
+    const hit_distance = self.neg_inv_density * @log(rand.float(vec.Float));
 
     if (hit_distance > distance_inside_boundary) return null;
 

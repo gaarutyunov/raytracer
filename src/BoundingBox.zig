@@ -81,7 +81,7 @@ pub fn hit(self: Self, ray: Ray, ray_t: Interval) bool {
     return true;
 }
 
-pub fn axisInterval(self: Self, axis: usize) Interval {
+pub fn axisInterval(self: Self, axis: u32) Interval {
     return switch (axis) {
         0 => self.x,
         1 => self.y,

@@ -8,7 +8,9 @@ const Scene = spear.Scene;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const gpa = init.gpa;
+    var arena: std.heap.ArenaAllocator = .init(init.gpa);
+    defer arena.deinit();
+    const gpa = arena.allocator();
     var prng: std.Random.DefaultPrng = .init(42);
     const rand = prng.random();
 
@@ -35,24 +37,24 @@ pub fn main(init: std.process.Init) !void {
         },
     });
 
-    var objects: []usize = try gpa.alloc(usize, 11);
+    var objects: []u32 = try gpa.alloc(u32, 11);
     _ = &objects;
-    @memcpy(objects, &[_]usize{
+    @memcpy(objects, &[_]u32{
         glass_sphere,
         blk: {
-            const n: usize = 20;
-            var boxes: []usize = try gpa.alloc(usize, n * n);
+            const n: u32 = 20;
+            var boxes: []u32 = try gpa.alloc(u32, n * n);
 
             for (0..n) |i| {
-                const fi: f64 = @floatFromInt(i);
+                const fi: vec.Float = @floatFromInt(i);
                 for (0..n) |j| {
-                    const fj: f64 = @floatFromInt(j);
-                    const w: f64 = 100;
+                    const fj: vec.Float = @floatFromInt(j);
+                    const w: vec.Float = 100;
                     const x0 = -1000.0 + fi * w;
                     const z0 = -1000.0 + fj * w;
                     const y0 = 0.0;
                     const x1 = x0 + w;
-                    const y1 = 1 + 100 * rand.float(f64);
+                    const y1 = 1 + 100 * rand.float(vec.Float);
                     const z1 = z0 + w;
 
                     const sides = try builder.addMany(gpa, .object, 6);
@@ -148,8 +150,8 @@ pub fn main(init: std.process.Init) !void {
                     .albedo = @splat(0.73),
                 }),
             });
-            const n: usize = 1000;
-            var boxes: []usize = try gpa.alloc(usize, n);
+            const n: u32 = 1000;
+            var boxes: []u32 = try gpa.alloc(u32, n);
 
             for (0..n) |i| {
                 boxes[i] = try builder.append(gpa, .object, .sphere, .{

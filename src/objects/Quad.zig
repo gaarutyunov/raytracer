@@ -13,7 +13,7 @@ pub const Options = struct {
     q: vec.Point3,
     u: vec.Vec3,
     v: vec.Vec3,
-    material: usize,
+    material: u32,
 };
 
 plane: Plane,
@@ -33,7 +33,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 
@@ -45,13 +45,13 @@ pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hi
 pub fn pdfValue(
     self: Self,
     world: World,
-    rand: std.Random,
+    rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
-) f64 {
+) vec.Float {
     const rec = self.hit(world, rand, .init(origin, direction, 0), .{
         .min = 0.001,
-        .max = std.math.inf(f64),
+        .max = std.math.inf(vec.Float),
     }) orelse return 0;
 
     const distance_squared = rec.t * rec.t * vec.dot(direction, direction);
@@ -60,15 +60,15 @@ pub fn pdfValue(
     return distance_squared / (cosine * self.plane.area());
 }
 
-pub fn random(self: Self, _: World, rand: std.Random, origin: vec.Point3) vec.Vec3 {
+pub fn random(self: Self, _: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
     const p = self.plane.q +
-        @as(vec.Vec3, @splat(rand.float(f64))) * self.plane.u +
-        @as(vec.Vec3, @splat(rand.float(f64))) * self.plane.v;
+        @as(vec.Vec3, @splat(rand.float(vec.Float))) * self.plane.u +
+        @as(vec.Vec3, @splat(rand.float(vec.Float))) * self.plane.v;
 
     return p - origin;
 }
 
-fn isInterior(a: f64, b: f64) ?struct { f64, f64 } {
+fn isInterior(a: vec.Float, b: vec.Float) ?struct { vec.Float, vec.Float } {
     const interval: Interval = .{ .min = 0, .max = 1 };
 
     if (!interval.contains(a) or !interval.contains(b)) {

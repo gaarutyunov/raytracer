@@ -5,8 +5,8 @@ const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const zigimg = @import("zigimg");
 
-width: usize,
-height: usize,
+width: u32,
+height: u32,
 data: zigimg.color.PixelStorage,
 
 pub const Options = struct { gpa: std.mem.Allocator, data: []const u8 };
@@ -15,8 +15,8 @@ pub fn init(options: Options) !@This() {
     const image: zigimg.Image = try .fromMemory(options.gpa, options.data);
 
     return .{
-        .width = image.width,
-        .height = image.height,
+        .width = @intCast(image.width),
+        .height = @intCast(image.height),
         .data = image.pixels,
     };
 }
@@ -26,13 +26,13 @@ pub fn color(self: @This(), _: World, rec: Hit) vec.Color {
     const u_ = interval.clamp(rec.u);
     const v_ = 1.0 - interval.clamp(rec.v);
 
-    const i: usize = @trunc(u_ * @as(f64, @floatFromInt(self.width)));
-    const j: usize = @trunc(v_ * @as(f64, @floatFromInt(self.height)));
+    const i: u32 = @trunc(u_ * @as(vec.Float, @floatFromInt(self.width)));
+    const j: u32 = @trunc(v_ * @as(vec.Float, @floatFromInt(self.height)));
 
     return self.pixelColor(i, j);
 }
 
-pub fn pixelColor(self: @This(), i: usize, j: usize) vec.Color {
+pub fn pixelColor(self: @This(), i: u32, j: u32) vec.Color {
     return switch (self.data) {
         .rgb24 => |pixels| {
             const pixel: zigimg.color.Rgb24 = pixels[
@@ -47,7 +47,7 @@ pub fn pixelColor(self: @This(), i: usize, j: usize) vec.Color {
     };
 }
 
-fn clamp(x: usize, low: usize, high: usize) usize {
+fn clamp(x: u32, low: u32, high: u32) u32 {
     return if (x < low)
         low
     else if (x < high)

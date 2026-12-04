@@ -5,18 +5,18 @@ const Self = @This();
 
 p: vec.Point3,
 normal: vec.Vec3,
-t: f64,
+t: vec.Float,
 front_face: bool,
-mat: usize,
-u: f64 = 0,
-v: f64 = 0,
+mat: u32,
+u: vec.Float = 0,
+v: vec.Float = 0,
 
 pub fn init(
     p: vec.Point3,
     outward_normal: vec.Vec3,
-    t: f64,
+    t: vec.Float,
     ray: Ray,
-    mat: usize,
+    mat: u32,
 ) Self {
     const front_face = vec.dot(ray.direction, outward_normal) < 0;
     return .{

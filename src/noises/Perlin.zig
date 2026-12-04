@@ -29,11 +29,11 @@ pub fn init(options: Options) @This() {
     return perlin;
 }
 
-pub fn generate(self: @This(), p: vec.Point3) f64 {
+pub fn generate(self: @This(), p: vec.Point3) vec.Float {
     const ijk = @floor(p);
     const uvw = p - ijk;
 
-    var accum: f64 = 0.0;
+    var accum: vec.Float = 0.0;
     const uvw_h = blk: {
         const v2: vec.Vec3 = @splat(2);
         const v3: vec.Vec3 = @splat(3);
@@ -60,7 +60,7 @@ pub fn generate(self: @This(), p: vec.Point3) f64 {
                 const weight: vec.Vec3 = uvw - dijk;
 
                 const randvec = blk: {
-                    const idx: @Vector(3, usize) = blk1: {
+                    const idx: @Vector(3, u32) = blk1: {
                         var v: @Vector(3, i64) = @trunc(ijk + dijk);
                         v &= @as(vec.Vec3, @splat(255));
 
@@ -91,7 +91,7 @@ fn permute(self: *@This(), rand: std.Random) void {
     inline while (i > 0) : (i -= 1) {
         inline for (0..3) |j| {
             const tmp = self.perm[i * 3 + j];
-            const target = rand.uintAtMost(usize, i);
+            const target = rand.uintAtMost(u32, i);
             self.perm[i * 3 + j] = self.perm[target * 3 + j];
             self.perm[target * 3 + j] = tmp;
         }

@@ -23,7 +23,7 @@ pub const Options = struct {
 };
 
 pub const Size = struct {
-    aspect_ratio: f64 = 16.0 / 9.0,
+    aspect_ratio: vec.Float = 16.0 / 9.0,
     image_width: u32 = 400,
 };
 
@@ -35,8 +35,8 @@ pub const Orientation = struct {
 };
 
 pub const Focus = struct {
-    defocus_angle: f64 = 0.0,
-    focus_distance: f64 = 10.0,
+    defocus_angle: vec.Float = 0.0,
+    focus_distance: vec.Float = 10.0,
 };
 
 image_height: u32,
@@ -45,14 +45,14 @@ center: Point3,
 pixel00_loc: Point3,
 pixel_delta_u: Vec3,
 pixel_delta_v: Vec3,
-pixel_samples_scale: f64,
+pixel_samples_scale: vec.Float,
 samples_per_pixel: u32,
 sqrt_spp: u32,
-recip_sqrt_spp: f64,
+recip_sqrt_spp: vec.Float,
 max_depth: u32,
 defocus_disc_u: Vec3,
 defocus_disc_v: Vec3,
-defocus_angle: f64,
+defocus_angle: vec.Float,
 background_color: Color,
 
 pub fn init(options: Options) !Self {
@@ -62,12 +62,12 @@ pub fn init(options: Options) !Self {
     const max_depth = options.max_depth;
     const samples_per_pixel = options.samples_per_pixel;
 
-    const image_height: u32 = @max(1, @as(u32, @trunc(@as(f64, @floatFromInt(size.image_width)) / size.aspect_ratio)));
+    const image_height: u32 = @max(1, @as(u32, @trunc(@as(vec.Float, @floatFromInt(size.image_width)) / size.aspect_ratio)));
     const center = orientation.look_from;
 
     const h = std.math.tan(degreesToRadians(orientation.vfov) / 2);
     const viewport_height = 2.0 * h * focus.focus_distance;
-    const viewport_width = viewport_height * @as(f64, @floatFromInt(size.image_width)) / @as(f64, @floatFromInt(image_height));
+    const viewport_width = viewport_height * @as(vec.Float, @floatFromInt(size.image_width)) / @as(vec.Float, @floatFromInt(image_height));
 
     const w = vec.unit(orientation.look_from - orientation.look_at);
     const u = vec.unit(vec.cross(orientation.vup, w));
@@ -76,8 +76,8 @@ pub fn init(options: Options) !Self {
     const viewport_u: Vec3 = @as(Vec3, @splat(viewport_width)) * u;
     const viewport_v: Vec3 = @as(Vec3, @splat(-viewport_height)) * v;
 
-    const pixel_delta_u = viewport_u / @as(Vec3, @splat(@as(f64, @floatFromInt(size.image_width))));
-    const pixel_delta_v = viewport_v / @as(Vec3, @splat(@as(f64, @floatFromInt(image_height))));
+    const pixel_delta_u = viewport_u / @as(Vec3, @splat(@as(vec.Float, @floatFromInt(size.image_width))));
+    const pixel_delta_v = viewport_v / @as(Vec3, @splat(@as(vec.Float, @floatFromInt(image_height))));
 
     const viewport_upper_left = center - (@as(Vec3, @splat(focus.focus_distance)) * w) -
         @as(Vec3, @splat(0.5)) * viewport_u - @as(Vec3, @splat(0.5)) * viewport_v;
@@ -85,7 +85,7 @@ pub fn init(options: Options) !Self {
 
     const defocus_radius = focus.focus_distance * std.math.tan(degreesToRadians(@trunc(focus.defocus_angle / 2)));
 
-    const sqrt_spp = @sqrt(@as(f64, @floatFromInt(samples_per_pixel)));
+    const sqrt_spp = @sqrt(@as(vec.Float, @floatFromInt(samples_per_pixel)));
     const pixel_samples_scale = 1.0 / (sqrt_spp * sqrt_spp);
     const recip_sqrt_spp = 1.0 / sqrt_spp;
 
@@ -129,7 +129,7 @@ pub fn render(
         progress: std.Progress.Node,
         world: World,
 
-        pub fn worker(ctx: *@This(), result: []Color, row: usize) !void {
+        pub fn worker(ctx: *@This(), result: []Color, row: u32) !void {
             try ctx.semaphore.wait(ctx.io);
             defer ctx.semaphore.post(ctx.io);
             defer ctx.progress.completeOne();
@@ -142,7 +142,7 @@ pub fn render(
 
                 for (0..ctx.camera.sqrt_spp) |s_j| {
                     for (0..ctx.camera.sqrt_spp) |s_i| {
-                        const r = ctx.camera.getRay(rand, i, row, s_i, s_j);
+                        const r = ctx.camera.getRay(rand, @intCast(i), row, @intCast(s_i), @intCast(s_j));
                         pixel_color += ctx.camera.rayColor(
                             rand,
                             r,
@@ -169,7 +169,7 @@ pub fn render(
         try group.concurrent(
             io,
             Context.worker,
-            .{ &ctx, colors[self.image_width * j ..][0..self.image_width], j },
+            .{ &ctx, colors[self.image_width * j ..][0..self.image_width], @as(u32, @intCast(j)) },
         );
     }
 
@@ -194,11 +194,11 @@ pub fn render(
     return written;
 }
 
-fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Color {
+fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
     if (depth <= 0) return .{ 0, 0, 0 };
 
     const rec =
-        world.hit(world.root, rand, r, .{ .min = 0.01, .max = std.math.inf(f64) }) orelse
+        world.hit(world.root, rand, r, .{ .min = 0.01, .max = std.math.inf(vec.Float) }) orelse
         return self.background_color;
 
     const color_from_emission = world.emit(rec.mat, r, rec);
@@ -246,19 +246,19 @@ fn rayColor(self: Self, rand: std.Random, r: Ray, world: World, depth: u32) Colo
     };
 }
 
-fn getRay(self: Self, rand: std.Random, i: usize, j: usize, s_i: usize, s_j: usize) Ray {
-    const x = (@as(f64, @floatFromInt(s_i)) + rand.float(f64)) * self.recip_sqrt_spp - 0.5;
-    const y = (@as(f64, @floatFromInt(s_j)) + rand.float(f64)) * self.recip_sqrt_spp - 0.5;
+fn getRay(self: Self, rand: anytype, i: u32, j: u32, s_i: u32, s_j: u32) Ray {
+    const x = (@as(vec.Float, @floatFromInt(s_i)) + rand.float(vec.Float)) * self.recip_sqrt_spp - 0.5;
+    const y = (@as(vec.Float, @floatFromInt(s_j)) + rand.float(vec.Float)) * self.recip_sqrt_spp - 0.5;
     const pixel_sample = self.pixel00_loc +
-        @as(Vec3, @splat(@as(f64, @floatFromInt(i)) + x)) * self.pixel_delta_u +
-        @as(Vec3, @splat(@as(f64, @floatFromInt(j)) + y)) * self.pixel_delta_v;
+        @as(Vec3, @splat(@as(vec.Float, @floatFromInt(i)) + x)) * self.pixel_delta_u +
+        @as(Vec3, @splat(@as(vec.Float, @floatFromInt(j)) + y)) * self.pixel_delta_v;
     const ray_origin = if (self.defocus_angle <= 0) self.center else self.defocusDiskSample(rand);
-    const ray_time = rand.float(f64);
+    const ray_time = rand.float(vec.Float);
 
     return .init(ray_origin, pixel_sample - ray_origin, ray_time);
 }
 
-fn defocusDiskSample(self: Self, rand: std.Random) Point3 {
+fn defocusDiskSample(self: Self, rand: anytype) Point3 {
     const p = vec.randomInUnitDisk(rand);
     return self.center + @as(Vec3, @splat(p[0])) * self.defocus_disc_u + @as(Vec3, @splat(p[1])) * self.defocus_disc_v;
 }

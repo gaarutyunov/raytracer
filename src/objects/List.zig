@@ -10,11 +10,11 @@ const Object = World.Object;
 const Self = @This();
 
 pub const Options = struct {
-    objects: []usize,
+    objects: []u32,
     all: []const Object,
 };
 
-objects: []usize,
+objects: []u32,
 bbox: BoundingBox = .empty,
 
 pub fn init(options: Options) Self {
@@ -32,7 +32,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: *const Self, world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: *const Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
     var rec: ?Hit = null;
     var closest = ray_t.max;
 
@@ -49,12 +49,12 @@ pub fn hit(self: *const Self, world: World, rand: std.Random, ray: Ray, ray_t: I
 pub fn pdfValue(
     self: Self,
     world: World,
-    rand: std.Random,
+    rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
-) f64 {
-    const weight: f64 = 1.0 / @as(f64, @floatFromInt(self.objects.len));
-    var sum: f64 = 0.0;
+) vec.Float {
+    const weight: vec.Float = 1.0 / @as(vec.Float, @floatFromInt(self.objects.len));
+    var sum: vec.Float = 0.0;
 
     for (self.objects) |obj| {
         sum += weight * world.pdfValue(obj, rand, origin, direction);
@@ -63,7 +63,7 @@ pub fn pdfValue(
     return sum;
 }
 
-pub fn random(self: Self, world: World, rand: std.Random, origin: vec.Point3) vec.Vec3 {
-    const rand_i = rand.uintAtMost(usize, self.objects.len - 1);
+pub fn random(self: Self, world: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
+    const rand_i = rand.uintAtMost(u32, @intCast(self.objects.len - 1));
     return world.random(rand_i, rand, origin);
 }

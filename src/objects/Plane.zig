@@ -10,16 +10,16 @@ pub const Options = struct {
     q: vec.Point3,
     u: vec.Vec3,
     v: vec.Vec3,
-    material: usize,
+    material: u32,
 };
 
 q: vec.Point3,
 u: vec.Vec3,
 v: vec.Vec3,
-material: usize,
+material: u32,
 bbox: BoundingBox,
 
-pub fn init(q: vec.Point3, u: vec.Vec3, v: vec.Vec3, material: usize) Self {
+pub fn init(q: vec.Point3, u: vec.Vec3, v: vec.Vec3, material: u32) Self {
     return .{
         .q = q,
         .u = u,
@@ -36,11 +36,11 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn area(self: Self) f64 {
+pub fn area(self: Self) vec.Float {
     return vec.length(vec.cross(self.u, self.v));
 }
 
-pub fn hit(self: *const Self, ray: Ray, ray_t: Interval) ?struct { Hit, f64, f64 } {
+pub fn hit(self: *const Self, ray: Ray, ray_t: Interval) ?struct { Hit, vec.Float, vec.Float } {
     const n = vec.cross(self.u, self.v);
     const normal = vec.unit(n);
     const d = vec.dot(normal, self.q);

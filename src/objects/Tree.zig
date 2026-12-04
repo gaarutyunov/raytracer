@@ -12,12 +12,12 @@ const Self = @This();
 
 pub const Options = struct {
     gpa: std.mem.Allocator,
-    objects: []usize,
+    objects: []u32,
     all: []const Object,
 };
 
 const Node = union(enum) {
-    objects: []usize,
+    objects: []u32,
     bbox: BoundingBox,
 };
 
@@ -27,7 +27,7 @@ nodes: []Node,
 
 pub fn init(options: Options) !Self {
     const objects = options.objects;
-    const size = 2 * std.math.ceilPowerOfTwoAssert(usize, @max(objects.len, 2)) - 1;
+    const size = 2 * std.math.ceilPowerOfTwoAssert(u32, @intCast(@max(objects.len, 2))) - 1;
 
     var self: Self = .{
         .nodes = try options.gpa.alloc(Node, size),
@@ -40,10 +40,10 @@ pub fn init(options: Options) !Self {
 
 fn initTree(
     self: *Self,
-    objects: []usize,
+    objects: []u32,
     all: []const Object,
-    root: usize,
-    depth: usize,
+    root: u32,
+    depth: u32,
 ) void {
     if (objects.len == 0) return;
 
@@ -72,7 +72,7 @@ fn initTree(
         self.nodes[left_node_idx] = .{ .objects = objects[0..1] };
         self.nodes[right_node_idx] = .{ .objects = objects[1..] };
     } else {
-        std.sort.pdq(usize, objects, SortContext{
+        std.sort.pdq(u32, objects, SortContext{
             .axis = axis,
             .all = all,
         }, compareTree);
@@ -89,7 +89,7 @@ const SortContext = struct {
     all: []const Object,
 };
 
-fn compareTree(ctx: SortContext, a: usize, b: usize) bool {
+fn compareTree(ctx: SortContext, a: u32, b: u32) bool {
     const lhs = ctx.all[a];
     const rhs = ctx.all[b];
     const l_axis_interval = lhs.boundingBox().axisInterval(ctx.axis);
@@ -102,12 +102,12 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.nodes[0].bbox;
 }
 
-const StackNode = struct { node: Node, idx: usize };
+const StackNode = struct { node: Node, idx: u32 };
 
 pub fn hit(
     self: Self,
     world: World,
-    rand: std.Random,
+    rand: anytype,
     ray: Ray,
     ray_t: Interval,
 ) ?Hit {

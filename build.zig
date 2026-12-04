@@ -6,6 +6,16 @@ pub fn build(b: *std.Build) void {
 
     const zigimg = b.dependency("zigimg", .{});
 
+    const float = b.option(
+        enum { f32, f64 },
+        "float",
+        "Floating point precision",
+    ) orelse .f32;
+
+    const config = b.addOptions();
+    config.addOption(@TypeOf(float), "float", float);
+    const config_mod = config.createModule();
+
     const root_mod = b.createModule(.{
         .root_source_file = b.path("src/root.zig"),
         .target = target,
@@ -14,6 +24,10 @@ pub fn build(b: *std.Build) void {
             .{
                 .name = "zigimg",
                 .module = zigimg.module("zigimg"),
+            },
+            .{
+                .name = "config",
+                .module = config_mod,
             },
         },
     });
@@ -26,6 +40,10 @@ pub fn build(b: *std.Build) void {
             .{
                 .name = "zigimg",
                 .module = zigimg.module("zigimg"),
+            },
+            .{
+                .name = "config",
+                .module = config_mod,
             },
         },
     });
@@ -60,12 +78,12 @@ pub fn build(b: *std.Build) void {
         u32,
         "image_width",
         "Image width in pixels",
-    ) orelse 600;
+    ) orelse 400;
     const samples_per_pixel = b.option(
         u32,
         "samples_per_pixel",
         "Samples per pixel (affects the image quality)",
-    ) orelse 1000;
+    ) orelse 100;
 
     const example_exe = b.addExecutable(.{
         .name = example_name,

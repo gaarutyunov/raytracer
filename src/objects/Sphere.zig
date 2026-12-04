@@ -15,19 +15,19 @@ pub const Options = union(enum) {
     moving: struct {
         center1: Point3,
         center2: Point3,
-        radius: f64,
-        material: usize,
+        radius: vec.Float,
+        material: u32,
     },
     static: struct {
         center: Point3,
-        radius: f64,
-        material: usize,
+        radius: vec.Float,
+        material: u32,
     },
 };
 
 center: Ray,
-radius: f64,
-material: usize,
+radius: vec.Float,
+material: u32,
 bbox: BoundingBox,
 
 pub fn init(options: Options) !Self {
@@ -61,7 +61,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
     const current_center = self.center.at(ray.time);
     const oc: Vec3 = current_center - ray.origin;
     const a = vec.dot(ray.direction, ray.direction);
@@ -96,7 +96,7 @@ pub fn hit(self: Self, _: anytype, _: std.Random, ray: Ray, ray_t: Interval) ?Hi
     return rec;
 }
 
-fn pointToUV(p: Point3) struct { f64, f64 } {
+fn pointToUV(p: Point3) struct { vec.Float, vec.Float } {
     const theta = std.math.acos(-p[1]); // 𝜃=arccos(−𝑦)
     const phi = std.math.atan2(-p[2], p[0]) + std.math.pi; // 𝜙=atan2(−𝑧,𝑥)+𝜋
     return .{
@@ -108,13 +108,13 @@ fn pointToUV(p: Point3) struct { f64, f64 } {
 pub fn pdfValue(
     self: Self,
     world: World,
-    rand: std.Random,
+    rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
-) f64 {
+) vec.Float {
     _ = self.hit(world, rand, .init(origin, direction, 0), .{
         .min = 0.001,
-        .max = std.math.inf(f64),
+        .max = std.math.inf(vec.Float),
     }) orelse return 0;
 
     const dir = self.center.at(0) - origin;
@@ -125,7 +125,7 @@ pub fn pdfValue(
     return 1 / solid_angle;
 }
 
-pub fn random(self: Self, _: World, rand: std.Random, origin: vec.Point3) vec.Vec3 {
+pub fn random(self: Self, _: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
     const direction = self.center.at(0) - origin;
     const distance_squared = vec.dot(direction, direction);
     const onb: OrthonormalBasis = .init(direction);
@@ -133,9 +133,9 @@ pub fn random(self: Self, _: World, rand: std.Random, origin: vec.Point3) vec.Ve
     return onb.transform(self.randomToSphere(rand, distance_squared));
 }
 
-fn randomToSphere(self: Self, rand: std.Random, distance_squared: f64) vec.Vec3 {
-    const r1 = rand.float(f64);
-    const r2 = rand.float(f64);
+fn randomToSphere(self: Self, rand: anytype, distance_squared: vec.Float) vec.Vec3 {
+    const r1 = rand.float(vec.Float);
+    const r2 = rand.float(vec.Float);
     const z = 1 + r2 * (@sqrt(1 - self.radius * self.radius / distance_squared) - 1);
 
     const phi = 2 * std.math.pi * r1;

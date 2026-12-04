@@ -1,22 +1,29 @@
 const std = @import("std");
 const Interval = @import("Interval.zig");
 
-pub const Vec3 = @Vector(3, f64);
+pub const Float = switch (@import("config").float) {
+    .f32 => f32,
+    .f64 => f64,
+};
+
+pub const Vec3 = @Vector(3, Float);
 pub const Point3 = Vec3;
 pub const Color = Vec3;
 const Mask = @Vector(3, i32);
 
-pub fn length(u: Vec3) f64 {
+pub fn length(u: Vec3) Float {
     return @sqrt(dot(u, u));
 }
 
-pub fn dot(u: Vec3, v: Vec3) f64 {
+pub fn dot(u: Vec3, v: Vec3) Float {
     return @reduce(.Add, u * v);
 }
 
 pub fn cross(u: Vec3, v: Vec3) Vec3 {
-    return @shuffle(f64, u, undefined, Mask{ 1, 2, 0 }) * @shuffle(f64, v, undefined, Mask{ 2, 0, 1 }) -
-        @shuffle(f64, u, undefined, Mask{ 2, 0, 1 }) * @shuffle(f64, v, undefined, Mask{ 1, 2, 0 });
+    return @shuffle(Float, u, undefined, Mask{ 1, 2, 0 }) *
+        @shuffle(Float, v, undefined, Mask{ 2, 0, 1 }) -
+        @shuffle(Float, u, undefined, Mask{ 2, 0, 1 }) *
+            @shuffle(Float, v, undefined, Mask{ 1, 2, 0 });
 }
 
 pub fn unit(u: Vec3) Vec3 {
@@ -27,29 +34,30 @@ pub fn reflect(u: Vec3, normal: Vec3) Vec3 {
     return u - @as(Vec3, @splat(2 * dot(u, normal))) * normal;
 }
 
-pub fn refract(u: Vec3, normal: Vec3, refraction_index: f64) Vec3 {
+pub fn refract(u: Vec3, normal: Vec3, refraction_index: Float) Vec3 {
     const cos_theta: Vec3 = @splat(@min(dot(-u, normal), 1.0));
-    const r_out_perp: Vec3 = @as(Vec3, @splat(refraction_index)) * (u + cos_theta * normal);
+    const r_out_perp: Vec3 = @as(Vec3, @splat(refraction_index)) *
+        (u + cos_theta * normal);
     const r_out_parallel: Vec3 = @as(Vec3, @splat(-@sqrt(@abs(1 - dot(r_out_perp, r_out_perp))))) * normal;
 
     return r_out_perp + r_out_parallel;
 }
 
 pub fn isNearZero(u: Vec3) bool {
-    const s: Vec3 = @splat(1e-8);
+    const s: Vec3 = @splat(std.math.floatEps(Float) * 8);
 
     return @reduce(.And, @abs(u) < s);
 }
 
-pub fn randomUnit(rand: std.Random) Vec3 {
+pub fn randomUnit(rand: anytype) Vec3 {
     while (true) {
         const p = randomRange(rand, -1, 1);
         const lensq = dot(p, p);
-        if (1e-160 < lensq and lensq <= 1) return p / @as(Vec3, @splat(@sqrt(lensq)));
+        if (std.math.floatMin(Float) < lensq and lensq <= 1) return p / @as(Vec3, @splat(@sqrt(lensq)));
     }
 }
 
-pub fn randomInUnitDisk(rand: std.Random) Vec3 {
+pub fn randomInUnitDisk(rand: anytype) Vec3 {
     while (true) {
         var v = randomRange(rand, -1, 1);
         v[2] = 0;
@@ -59,7 +67,7 @@ pub fn randomInUnitDisk(rand: std.Random) Vec3 {
     }
 }
 
-pub fn randomOnHemisphere(rand: std.Random, normal: Vec3) Vec3 {
+pub fn randomOnHemisphere(rand: anytype, normal: Vec3) Vec3 {
     const on_unit_sphere = randomUnit(rand);
     if (dot(on_unit_sphere, normal) > 0.0) {
         return on_unit_sphere;
@@ -68,9 +76,9 @@ pub fn randomOnHemisphere(rand: std.Random, normal: Vec3) Vec3 {
     return -on_unit_sphere;
 }
 
-pub fn randomCosineDirection(rand: std.Random) Vec3 {
-    const r1 = rand.float(f64);
-    const r2 = rand.float(f64);
+pub fn randomCosineDirection(rand: anytype) Vec3 {
+    const r1 = rand.float(Float);
+    const r2 = rand.float(Float);
 
     const phi = 2 * std.math.pi * r1;
 
@@ -81,11 +89,11 @@ pub fn randomCosineDirection(rand: std.Random) Vec3 {
     };
 }
 
-pub fn random(rand: std.Random) Vec3 {
-    return .{ rand.float(f64), rand.float(f64), rand.float(f64) };
+pub fn random(rand: anytype) Vec3 {
+    return .{ rand.float(Float), rand.float(Float), rand.float(Float) };
 }
 
-pub fn randomRange(rand: std.Random, min: f64, max: f64) Vec3 {
+pub fn randomRange(rand: anytype, min: Float, max: Float) Vec3 {
     const minVec: Vec3 = @splat(min);
     const maxVec: Vec3 = @splat(max);
 
@@ -103,13 +111,13 @@ pub fn write(c: Color, writer: *std.Io.Writer) !usize {
     return try writer.write(try std.mem.print(&buffer, "{d} {d} {d}\n", .{ ir, ig, ib }));
 }
 
-fn linearToGamma(linear: f64) f64 {
+fn linearToGamma(linear: Float) Float {
     if (linear > 0) return @sqrt(linear);
     return 0;
 }
 
-pub fn degreesToRadians(degrees: i64) f64 {
-    return @as(f64, @floatFromInt(degrees)) * std.math.pi / 180.0;
+pub fn degreesToRadians(degrees: i64) Float {
+    return @as(Float, @floatFromInt(degrees)) * std.math.pi / 180.0;
 }
 
 test cross {

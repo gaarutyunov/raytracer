@@ -10,11 +10,11 @@ const World = @import("../World.zig");
 sides: List,
 
 pub const Options = struct {
-    objects: []usize,
+    objects: []u32,
     all: []World.Object,
     a: vec.Point3,
     b: vec.Point3,
-    material: usize,
+    material: u32,
 };
 
 pub fn init(options: Options) !@This() {
@@ -81,7 +81,7 @@ pub fn init(options: Options) !@This() {
     };
 }
 
-pub fn hit(self: @This(), world: World, rand: std.Random, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: @This(), world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
     return self.sides.hit(world, rand, ray, ray_t);
 }
 
