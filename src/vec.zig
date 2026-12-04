@@ -108,6 +108,10 @@ fn linearToGamma(linear: f64) f64 {
     return 0;
 }
 
+pub fn degreesToRadians(degrees: i64) f64 {
+    return @as(f64, @floatFromInt(degrees)) * std.math.pi / 180.0;
+}
+
 test cross {
     const u: Vec3 = .{ 3, 5, -7 };
     const v: Vec3 = .{ 2, -6, 4 };

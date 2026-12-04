@@ -9,7 +9,7 @@ const ProbDistribFn = pdf.ProbDistribFn;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
 const Color = vec.Color;
-const degreesToRadians = @import("utils.zig").degreesToRadians;
+const degreesToRadians = vec.degreesToRadians;
 
 const Self = @This();
 

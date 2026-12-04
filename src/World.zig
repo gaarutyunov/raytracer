@@ -5,7 +5,6 @@ const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
 const Scatter = @import("Scatter.zig");
 const vec = @import("vec.zig");
-const UnionInit = @import("utils.zig").UnionInit;
 
 const World = @This();
 
@@ -361,4 +360,18 @@ pub fn deinit(self: World, gpa: std.mem.Allocator) void {
     gpa.free(self.textures);
     gpa.free(self.materials);
     gpa.free(self.noises);
+}
+
+fn UnionInit(comptime Union: type) type {
+    return struct {
+        pub fn init(
+            comptime kind: std.meta.Tag(Union),
+            options: @FieldType(Union, @tagName(kind)).Options,
+        ) !Union {
+            const Payload = @FieldType(Union, @tagName(kind));
+            const p = Payload.init(options);
+            const v = if (@typeInfo(@TypeOf(p)) == .error_union) try p else p;
+            return @unionInit(Union, @tagName(kind), v);
+        }
+    };
 }

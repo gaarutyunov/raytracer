@@ -1,16 +1,17 @@
 const std = @import("std");
-const Camera = @import("../Camera.zig");
-const vec = @import("../vec.zig");
-const zigimg = @import("zigimg");
-const World = @import("../World.zig");
-const Sphere = @import("../objects/Sphere.zig");
+const spear = @import("spear");
+const options = @import("options");
+const Camera = spear.Camera;
+const vec = spear.vec;
+const World = spear.World;
+const Scene = spear.Scene;
 
-const Self = @This();
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const gpa = init.gpa;
+    var prng: std.Random.DefaultPrng = .init(42);
+    const rand = prng.random();
 
-world: World,
-camera: Camera,
-
-pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     var builder: World.Builder = try .init(gpa, .{});
 
     _ = try builder.append(gpa, .object, .quad, .{
@@ -129,14 +130,19 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         },
     });
 
-    return .{
+    const scene: Scene = .{
         .world = try builder.build(gpa, .tree, &.{}),
         .camera = try .init(.{
             .max_depth = 50,
-            .samples_per_pixel = 10000,
+            .samples_per_pixel = options.samples_per_pixel,
+            .size = .{
+                .image_width = options.image_width,
+            },
             .focus = .{
                 .defocus_angle = 0.6,
             },
         }),
     };
+
+    try scene.render(gpa, io, 0, options.output, null);
 }

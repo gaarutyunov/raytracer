@@ -1,15 +1,17 @@
 const std = @import("std");
-const Camera = @import("../Camera.zig");
-const vec = @import("../vec.zig");
-const zigimg = @import("zigimg");
-const World = @import("../World.zig");
+const spear = @import("spear");
+const options = @import("options");
+const Camera = spear.Camera;
+const vec = spear.vec;
+const World = spear.World;
+const Scene = spear.Scene;
 
-const Self = @This();
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const gpa = init.gpa;
+    var prng: std.Random.DefaultPrng = .init(42);
+    const rand = prng.random();
 
-world: World,
-camera: Camera,
-
-pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
     var builder: World.Builder = try .init(gpa, .{});
     const ground = try builder.append(gpa, .material, .lambertian, .{
         .texture = try builder.append(gpa, .texture, .solid_color, .{
@@ -121,7 +123,7 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
                 .material = try builder.append(gpa, .material, .lambertian, .{
                     .texture = try builder.append(gpa, .texture, .image, .{
                         .gpa = gpa,
-                        .data = @embedFile("../assets/earthmap.jpg"),
+                        .data = @embedFile("earthmap.jpg"),
                     }),
                 }),
             },
@@ -225,15 +227,15 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         },
     });
 
-    return .{
+    const scene: Scene = .{
         .world = try builder.build(gpa, .list, objects),
         .camera = try .init(.{
             .max_depth = 4,
-            .samples_per_pixel = 10000,
+            .samples_per_pixel = options.samples_per_pixel,
             .background_color = @splat(0),
             .size = .{
                 .aspect_ratio = 1.0,
-                .image_width = 400,
+                .image_width = options.image_width,
             },
             .orientation = .{
                 .look_from = .{ 478, 278, -600 },
@@ -243,4 +245,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             },
         }),
     };
+
+    try scene.render(gpa, io, 0, options.output, null);
 }

@@ -4,7 +4,7 @@ const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
 const Hit = @import("../Hit.zig");
 const BoundingBox = @import("../BoundingBox.zig");
-const degreesToRadians = @import("../utils.zig").degreesToRadians;
+const degreesToRadians = vec.degreesToRadians;
 const World = @import("../World.zig");
 
 const Self = @This();

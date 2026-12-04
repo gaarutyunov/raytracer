@@ -1,16 +1,14 @@
 const std = @import("std");
-const Camera = @import("../Camera.zig");
-const vec = @import("../vec.zig");
-const zigimg = @import("zigimg");
-const World = @import("../World.zig");
+const spear = @import("spear");
+const options = @import("options");
+const Camera = spear.Camera;
+const vec = spear.vec;
+const World = spear.World;
+const Scene = spear.Scene;
 
-const Self = @This();
-
-world: World,
-camera: Camera,
-
-pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
-    _ = rand;
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const gpa = init.gpa;
 
     var builder: World.Builder = try .init(gpa, .{});
 
@@ -123,7 +121,7 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         },
     });
 
-    return .{
+    const scene: Scene = .{
         .world = try builder.build(
             gpa,
             .list,
@@ -131,10 +129,10 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
         ),
         .camera = try .init(.{
             .max_depth = 50,
-            .samples_per_pixel = 10000,
+            .samples_per_pixel = options.samples_per_pixel,
             .background_color = .{ 0, 0, 0 },
             .size = .{
-                .image_width = 600,
+                .image_width = options.image_width,
                 .aspect_ratio = 1.0,
             },
             .orientation = .{
@@ -145,4 +143,6 @@ pub fn init(gpa: std.mem.Allocator, rand: std.Random) !Self {
             },
         }),
     };
+
+    try scene.render(gpa, io, 0, options.output, null);
 }
