@@ -85,7 +85,7 @@ pub fn init(options: Options) !Self {
 
     const defocus_radius = focus.focus_distance * std.math.tan(degreesToRadians(@trunc(focus.defocus_angle / 2)));
 
-    const sqrt_spp = @sqrt(@as(vec.Float, @floatFromInt(samples_per_pixel)));
+    const sqrt_spp = @trunc(@sqrt(@as(vec.Float, @floatFromInt(samples_per_pixel))));
     const pixel_samples_scale = 1.0 / (sqrt_spp * sqrt_spp);
     const recip_sqrt_spp = 1.0 / sqrt_spp;
 
@@ -198,7 +198,7 @@ fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
     if (depth <= 0) return .{ 0, 0, 0 };
 
     const rec =
-        world.hit(world.root, rand, r, .{ .min = 0.01, .max = std.math.inf(vec.Float) }) orelse
+        world.hit(world.root, rand, r, .{ .min = 0.001, .max = std.math.inf(vec.Float) }) orelse
         return self.background_color;
 
     const color_from_emission = world.emit(rec.mat, r, rec);
@@ -233,6 +233,7 @@ fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
                 mix.value(world, rand, scattered.direction)
             else
                 s.pdf.value(world, rand, scattered.direction);
+            if (pdf_value < 1e-6) break :blk color_from_emission;
 
             const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
 

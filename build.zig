@@ -78,12 +78,12 @@ pub fn build(b: *std.Build) void {
         u32,
         "image_width",
         "Image width in pixels",
-    ) orelse 400;
+    ) orelse 600;
     const samples_per_pixel = b.option(
         u32,
         "samples_per_pixel",
         "Samples per pixel (affects the image quality)",
-    ) orelse 100;
+    ) orelse 1000;
 
     const example_exe = b.addExecutable(.{
         .name = example_name,

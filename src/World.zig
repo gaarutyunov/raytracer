@@ -361,7 +361,7 @@ pub fn turbulence(self: World, noise_id: u32, p: vec.Point3, comptime depth: u32
     var weight: vec.Float = 1.0;
 
     inline for (0..depth) |_| {
-        accum += weight * self.generate(noise_id, p);
+        accum += weight * self.generate(noise_id, temp_p);
         weight *= 0.5;
         temp_p *= @as(vec.Vec3, @splat(2));
     }
@@ -374,6 +374,7 @@ pub fn deinit(self: World, gpa: std.mem.Allocator) void {
     gpa.free(self.textures);
     gpa.free(self.materials);
     gpa.free(self.noises);
+    gpa.free(self.lights);
 }
 
 fn UnionInit(comptime Union: type) type {

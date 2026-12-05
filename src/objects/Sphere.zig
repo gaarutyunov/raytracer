@@ -119,6 +119,10 @@ pub fn pdfValue(
 
     const dir = self.center.at(0) - origin;
     const distance_squared = vec.dot(dir, dir);
+    const radius_squared = self.radius * self.radius;
+    // return uniform if less then radius ^ 2
+    if (distance_squared < radius_squared) return 1.0 / (4.0 * std.math.pi);
+
     const cos_theta_max = @sqrt(1 - self.radius * self.radius / distance_squared);
     const solid_angle = 2 * std.math.pi * (1 - cos_theta_max);
 
@@ -128,6 +132,9 @@ pub fn pdfValue(
 pub fn random(self: Self, _: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
     const direction = self.center.at(0) - origin;
     const distance_squared = vec.dot(direction, direction);
+    // return uniform if less then radius ^ 2
+    if (distance_squared < self.radius * self.radius) return vec.randomUnit(rand);
+
     const onb: OrthonormalBasis = .init(direction);
 
     return onb.transform(self.randomToSphere(rand, distance_squared));

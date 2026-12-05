@@ -29,13 +29,6 @@ pub fn main(init: std.process.Init) !void {
             }),
         },
     });
-    _ = try builder.append(gpa, .light, .sphere, .{
-        .static = .{
-            .center = .{ 360, 150, 145 },
-            .radius = 70,
-            .material = 0,
-        },
-    });
 
     var objects: []u32 = try gpa.alloc(u32, 11);
     _ = &objects;
