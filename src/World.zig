@@ -16,7 +16,6 @@ pub const Object = union(enum) {
     triangle: @import("objects/Triangle.zig"),
     list: @import("objects/List.zig"),
     tree: @import("objects/Tree.zig"),
-    box: @import("objects/Box.zig"),
     translate: @import("objects/Translate.zig"),
     rotate_y: @import("objects/RotateY.zig"),
     constant_medium: @import("objects/ConstantMedium.zig"),
@@ -108,39 +107,67 @@ pub const Builder = struct {
         };
     }
 
-    pub fn addMany(
+    pub fn appendBox(
         self: *Builder,
         gpa: std.mem.Allocator,
-        comptime entity: std.meta.Tag(Entity),
-        n: u32,
-    ) ![]u32 {
-        const prev_len: u32 = @intCast(switch (entity) {
-            .object => blk: {
-                _ = try self.objects.addManyAsSlice(gpa, n);
-                break :blk self.objects.items.len - n;
-            },
-            .light => blk: {
-                _ = try self.lights.addManyAsSlice(gpa, n);
-                break :blk self.lights.items.len - n;
-            },
-            .texture => blk: {
-                _ = try self.textures.addManyAsSlice(gpa, n);
-                break :blk self.textures.items.len - n;
-            },
-            .material => blk: {
-                _ = try self.materials.addManyAsSlice(gpa, n);
-                break :blk self.materials.items.len - n;
-            },
-            .noise => blk: {
-                _ = try self.noises.addManyAsSlice(gpa, n);
-                break :blk self.noises.items.len - n;
-            },
+        a: vec.Point3,
+        b: vec.Point3,
+        material: u32,
+    ) !u32 {
+        const min = @min(a, b);
+        const max = @max(a, b);
+
+        const d = max - min;
+        const dx: vec.Vec3 = .{ d[0], 0, 0 };
+        const dy: vec.Vec3 = .{ 0, d[1], 0 };
+        const dz: vec.Vec3 = .{ 0, 0, d[2] };
+
+        var objects = try gpa.alloc(u32, 6);
+        _ = &objects;
+
+        @memcpy(objects, &[_]u32{
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ min[0], min[1], max[2] },
+                .u = dx,
+                .v = dy,
+                .material = material,
+            }), // front
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ max[0], min[1], max[2] },
+                .u = -dz,
+                .v = dy,
+                .material = material,
+            }), // right
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ max[0], min[1], min[2] },
+                .u = -dx,
+                .v = dy,
+                .material = material,
+            }), // back
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ min[0], min[1], min[2] },
+                .u = dz,
+                .v = dy,
+                .material = material,
+            }), // left
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ min[0], max[1], max[2] },
+                .u = dx,
+                .v = -dz,
+                .material = material,
+            }), // top
+            try self.append(gpa, .object, .quad, .{
+                .q = .{ min[0], min[1], min[2] },
+                .u = dx,
+                .v = dz,
+                .material = material,
+            }), // bottom
         });
-        const idx: []u32 = try gpa.alloc(u32, n);
-        for (idx, prev_len..) |*x, i| {
-            x.* = @intCast(i);
-        }
-        return idx;
+
+        return self.append(gpa, .object, .list, .{
+            .all = self.objects.items,
+            .objects = objects,
+        });
     }
 
     pub fn append(

@@ -50,14 +50,12 @@ pub fn main(init: std.process.Init) !void {
                     const y1 = 1 + 100 * rand.float(vec.Float);
                     const z1 = z0 + w;
 
-                    const sides = try builder.addMany(gpa, .object, 6);
-                    boxes[i * n + j] = try builder.append(gpa, .object, .box, .{
-                        .all = builder.objects.items,
-                        .objects = sides,
-                        .a = .{ x0, y0, z0 },
-                        .b = .{ x1, y1, z1 },
-                        .material = ground,
-                    });
+                    boxes[i * n + j] = try builder.appendBox(
+                        gpa,
+                        .{ x0, y0, z0 },
+                        .{ x1, y1, z1 },
+                        ground,
+                    );
                 }
             }
             break :blk try builder.append(gpa, .object, .tree, .{
@@ -144,10 +142,10 @@ pub fn main(init: std.process.Init) !void {
                 }),
             });
             const n: u32 = 1000;
-            var boxes: []u32 = try gpa.alloc(u32, n);
+            var spheres: []u32 = try gpa.alloc(u32, n);
 
             for (0..n) |i| {
-                boxes[i] = try builder.append(gpa, .object, .sphere, .{
+                spheres[i] = try builder.append(gpa, .object, .sphere, .{
                     .static = .{
                         .center = vec.randomRange(rand, 0, 165),
                         .radius = 10,
@@ -158,7 +156,7 @@ pub fn main(init: std.process.Init) !void {
 
             const tree = try builder.append(gpa, .object, .tree, .{
                 .gpa = gpa,
-                .objects = boxes,
+                .objects = spheres,
                 .all = builder.objects.items,
             });
 
@@ -226,14 +224,16 @@ pub fn main(init: std.process.Init) !void {
         .max_depth = options.max_depth,
         .samples_per_pixel = options.samples_per_pixel,
         .image_width = options.image_width,
+        .aspect_ratio = 1.0,
         .defocus_angle = 0.6,
     });
 
-    const world = try builder.build(gpa, .tree, &.{});
+    const world = try builder.build(gpa, .list, objects);
 
     try cpu.render(world, .{
         .io = io,
         .image_width = options.image_width,
+        .aspect_ratio = 1.0,
         .sampler = sampler,
         .gpa = gpa,
         .path = options.output,

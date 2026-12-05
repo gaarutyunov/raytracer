@@ -76,17 +76,15 @@ pub fn main(init: std.process.Init) !void {
             .material = white,
         }),
         blk: {
-            const sides = try builder.addMany(gpa, .object, 6);
-            const box = try builder.append(gpa, .object, .box, .{
-                .all = builder.objects.items,
-                .objects = sides,
-                .a = .{ 0, 0, 0 },
-                .b = .{ 165, 330, 165 },
-                .material = try builder.append(gpa, .material, .metal, .{
+            const box = try builder.appendBox(
+                gpa,
+                .{ 0, 0, 0 },
+                .{ 165, 330, 165 },
+                try builder.append(gpa, .material, .metal, .{
                     .albedo = .{ 0.8, 0.85, 0.88 },
                     .fuzz = 0.0,
                 }),
-            });
+            );
             const rotate_y = try builder.append(gpa, .object, .rotate_y, .{
                 .object = box,
                 .bbox = builder.objects.items[box].boundingBox(),
@@ -127,14 +125,16 @@ pub fn main(init: std.process.Init) !void {
         .max_depth = options.max_depth,
         .samples_per_pixel = options.samples_per_pixel,
         .image_width = options.image_width,
+        .aspect_ratio = 1.0,
         .defocus_angle = 0.6,
     });
 
-    const world = try builder.build(gpa, .tree, &.{});
+    const world = try builder.build(gpa, .list, objects);
 
     try cpu.render(world, .{
         .io = io,
         .image_width = options.image_width,
+        .aspect_ratio = 1.0,
         .sampler = sampler,
         .gpa = gpa,
         .path = options.output,
