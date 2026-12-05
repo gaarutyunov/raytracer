@@ -1,10 +1,10 @@
 const std = @import("std");
 const spear = @import("spear");
 const options = @import("options");
-const Camera = spear.Camera;
+const Sampler = spear.Sampler;
 const vec = spear.vec;
 const World = spear.World;
-const Scene = spear.Scene;
+const cpu = spear.cpu;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -222,24 +222,20 @@ pub fn main(init: std.process.Init) !void {
         },
     });
 
-    const scene: Scene = .{
-        .world = try builder.build(gpa, .list, objects),
-        .camera = try .init(.{
-            .max_depth = 4,
-            .samples_per_pixel = options.samples_per_pixel,
-            .background_color = @splat(0),
-            .size = .{
-                .aspect_ratio = 1.0,
-                .image_width = options.image_width,
-            },
-            .orientation = .{
-                .look_from = .{ 478, 278, -600 },
-                .look_at = .{ 278, 278, 0 },
-                .vup = .{ 0, 1, 0 },
-                .vfov = 40,
-            },
-        }),
-    };
+    const sampler: Sampler = .init(.{
+        .max_depth = options.max_depth,
+        .samples_per_pixel = options.samples_per_pixel,
+        .image_width = options.image_width,
+        .defocus_angle = 0.6,
+    });
 
-    try scene.render(gpa, io, 0, options.output, null);
+    const world = try builder.build(gpa, .tree, &.{});
+
+    try cpu.render(world, .{
+        .io = io,
+        .image_width = options.image_width,
+        .sampler = sampler,
+        .gpa = gpa,
+        .path = options.output,
+    });
 }

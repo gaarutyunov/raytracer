@@ -79,6 +79,11 @@ pub fn build(b: *std.Build) void {
         "image_width",
         "Image width in pixels",
     ) orelse 600;
+    const max_depth = b.option(
+        u32,
+        "max_depth",
+        "Number of times a ray is sampled",
+    ) orelse 20;
     const samples_per_pixel = b.option(
         u32,
         "samples_per_pixel",
@@ -103,6 +108,7 @@ pub fn build(b: *std.Build) void {
         b.path(b.fmt("examples/{s}/image.png", .{example_name})),
     );
     options.addOption(u32, "image_width", image_width);
+    options.addOption(u32, "max_depth", max_depth);
     options.addOption(u32, "samples_per_pixel", samples_per_pixel);
 
     example_exe.root_module.addOptions("options", options);
