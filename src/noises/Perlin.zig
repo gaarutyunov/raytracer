@@ -1,35 +1,44 @@
 const std = @import("std");
 const vec = @import("../vec.zig");
+const World = @import("../World.zig");
 
-const point_count = 256;
+pub const point_count = 256;
 
-randvec: [point_count]vec.Vec3 = undefined,
-perm: [point_count * 3]i64 = blk: {
-    var perm: [point_count * 3]i64 = undefined;
-    for (0..point_count) |i| {
-        perm[i * 3 ..][0] = @intCast(i);
-        perm[i * 3 ..][1] = @intCast(i);
-        perm[i * 3 ..][2] = @intCast(i);
+pub const Table = extern struct {
+    randvec: [point_count]vec.Vec3,
+    perm: [point_count * 3]u32,
+
+    pub fn init(rand: std.Random) Table {
+        var t: Table = undefined;
+
+        for (&t.randvec) |*v| v.* = vec.unit(vec.randomRange(rand, -1, 1));
+
+        for (0..point_count) |i| {
+            inline for (0..3) |j| t.perm[i * 3 + j] = @intCast(i);
+        }
+
+        var i: u32 = point_count - 1;
+        while (i > 0) : (i -= 1) {
+            inline for (0..3) |j| {
+                const target = rand.uintAtMost(u32, i);
+                std.mem.swap(u32, &t.perm[i * 3 + j], &t.perm[target * 3 + j]);
+            }
+        }
+
+        return t;
     }
+};
 
-    break :blk perm;
-},
+table: u32,
 
-pub const Options = struct { rand: std.Random };
+pub const Options = struct { table: u32 };
 
 pub fn init(options: Options) @This() {
-    var perlin: @This() = .{};
-
-    for (0..point_count) |i| {
-        perlin.randvec[i] = vec.unit(vec.randomRange(options.rand, -1, 1));
-    }
-
-    perlin.permute(options.rand);
-
-    return perlin;
+    return .{ .table = options.table };
 }
 
-pub fn generate(self: @This(), p: vec.Point3) vec.Float {
+pub fn generate(self: @This(), world: World, p: vec.Point3) vec.Float {
+    const t = world.get(.perlin_table, self.table);
     const ijk = @floor(p);
     const uvw = p - ijk;
 
@@ -61,19 +70,19 @@ pub fn generate(self: @This(), p: vec.Point3) vec.Float {
 
                 const randvec = blk: {
                     const idx: @Vector(3, u32) = blk1: {
-                        var v: @Vector(3, i64) = @trunc(ijk + dijk);
-                        v &= @as(vec.Vec3, @splat(255));
+                        var v: @Vector(3, i32) = @trunc(ijk + dijk);
+                        v &= @splat(point_count - 1);
 
                         break :blk1 @intCast(v);
                     };
 
-                    var rand_idx: i64 = 0;
+                    var rand_idx: u32 = 0;
 
                     inline for (0..3) |pi| {
-                        rand_idx ^= self.perm[idx[pi] * 3 + pi];
+                        rand_idx ^= t.perm[idx[pi] * 3 + pi];
                     }
 
-                    break :blk self.randvec[@intCast(rand_idx)];
+                    break :blk t.randvec[rand_idx];
                 };
 
                 accum += a * vec.dot(weight, randvec);
@@ -82,18 +91,4 @@ pub fn generate(self: @This(), p: vec.Point3) vec.Float {
     }
 
     return accum;
-}
-
-fn permute(self: *@This(), rand: std.Random) void {
-    @setEvalBranchQuota(point_count * 3 * 3);
-    comptime var i = point_count - 1;
-
-    inline while (i > 0) : (i -= 1) {
-        inline for (0..3) |j| {
-            const tmp = self.perm[i * 3 + j];
-            const target = rand.uintAtMost(u32, i);
-            self.perm[i * 3 + j] = self.perm[target * 3 + j];
-            self.perm[target * 3 + j] = tmp;
-        }
-    }
 }

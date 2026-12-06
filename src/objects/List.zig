@@ -10,31 +10,35 @@ const Object = World.Object;
 const Self = @This();
 
 pub const Options = struct {
-    objects: []u32,
+    start: u32,
+    objects: []const u32,
     all: []const Object,
 };
 
 bbox: BoundingBox,
-min: u32,
-max: u32,
+start: u32,
+len: u32,
 
 pub fn init(options: Options) Self {
     var bbox: BoundingBox = .empty;
 
     for (options.objects) |i| {
-        const obj = options.all[i];
-        bbox = .fromBoxes(bbox, obj.boundingBox());
+        bbox = .fromBoxes(bbox, options.all[i].boundingBox());
     }
 
     return .{
-        .min = options.objects[0],
-        .max = options.objects[options.objects.len - 1],
         .bbox = bbox,
+        .start = options.start,
+        .len = @intCast(options.objects.len),
     };
 }
 
 pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
+}
+
+fn object(self: Self, world: World, i: u32) u32 {
+    return world.get(.index, self.start + i).*;
 }
 
 pub fn hit(
@@ -48,9 +52,10 @@ pub fn hit(
     var rec: ?Hit = null;
     var closest = ray_t.max;
 
-    for (self.min..self.max + 1) |elem| {
+    var i: u32 = 0;
+    while (i < self.len) : (i += 1) {
         if (world.hit(
-            @intCast(elem),
+            self.object(world, i),
             depth + 1,
             rand,
             ray,
@@ -72,11 +77,18 @@ pub fn pdfValue(
     origin: vec.Point3,
     direction: vec.Vec3,
 ) vec.Float {
-    const weight: vec.Float = 1.0 / @as(vec.Float, @floatFromInt(self.max - self.min + 1));
+    const weight: vec.Float = 1.0 / @as(vec.Float, @floatFromInt(self.len));
     var sum: vec.Float = 0.0;
 
-    for (self.min..self.max + 1) |obj| {
-        sum += weight * world.pdfValue(@intCast(obj), depth + 1, rand, origin, direction);
+    var i: u32 = 0;
+    while (i < self.len) : (i += 1) {
+        sum += weight * world.pdfValue(
+            self.object(world, i),
+            depth + 1,
+            rand,
+            origin,
+            direction,
+        );
     }
 
     return sum;
@@ -89,6 +101,6 @@ pub fn random(
     rand: anytype,
     origin: vec.Point3,
 ) vec.Vec3 {
-    const rand_i = self.min + rand.uintAtMost(u32, self.max);
-    return world.random(rand_i, depth + 1, rand, origin);
+    const i = rand.uintAtMost(u32, self.len - 1);
+    return world.random(self.object(world, i), depth + 1, rand, origin);
 }

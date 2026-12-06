@@ -58,11 +58,7 @@ pub fn main(init: std.process.Init) !void {
                     );
                 }
             }
-            break :blk try builder.append(gpa, .object, .tree, .{
-                .all = builder.objects.items,
-                .objects = boxes,
-                .gpa = gpa,
-            });
+            break :blk try builder.appendTree(gpa, boxes);
         },
         try builder.append(gpa, .object, .quad, .{
             .q = .{ 123, 554, 147 },
@@ -128,7 +124,7 @@ pub fn main(init: std.process.Init) !void {
                 .material = try builder.append(gpa, .material, .lambertian, .{
                     .texture = try builder.append(gpa, .texture, .noise, .{
                         .generator = try builder.append(gpa, .noise, .perlin, .{
-                            .rand = rand,
+                            .table = try builder.appendValue(gpa, .perlin_table, .init(rand)),
                         }),
                         .scale = 0.2,
                     }),
@@ -154,22 +150,18 @@ pub fn main(init: std.process.Init) !void {
                 });
             }
 
-            const tree = try builder.append(gpa, .object, .tree, .{
-                .gpa = gpa,
-                .objects = spheres,
-                .all = builder.objects.items,
-            });
+            const tree = try builder.appendTree(gpa, spheres);
 
             const rotate_y = try builder.append(gpa, .object, .rotate_y, .{
                 .object = tree,
                 .angle = 15,
-                .bbox = builder.objects.items[tree].boundingBox(),
+                .bbox = builder.get(.object, tree).boundingBox(),
             });
 
             break :blk try builder.append(gpa, .object, .translate, .{
                 .object = rotate_y,
                 .offset = .{ -100, 270, 395 },
-                .bbox = builder.objects.items[rotate_y].boundingBox(),
+                .bbox = builder.get(.object, rotate_y).boundingBox(),
             });
         },
         blk: {
@@ -191,7 +183,7 @@ pub fn main(init: std.process.Init) !void {
                         .albedo = @splat(1),
                     }),
                 }),
-                .bbox = builder.objects.items[boundary].boundingBox(),
+                .bbox = builder.get(.object, boundary).boundingBox(),
             });
         },
         try builder.append(gpa, .object, .constant_medium, .{
@@ -202,7 +194,7 @@ pub fn main(init: std.process.Init) !void {
                     .albedo = .{ 0.2, 0.4, 0.9 },
                 }),
             }),
-            .bbox = builder.objects.items[glass_sphere].boundingBox(),
+            .bbox = builder.get(.object, glass_sphere).boundingBox(),
         }),
     });
 
@@ -225,7 +217,10 @@ pub fn main(init: std.process.Init) !void {
         .samples_per_pixel = options.samples_per_pixel,
         .image_width = options.image_width,
         .aspect_ratio = 1.0,
-        .defocus_angle = 0.6,
+        .background_color = @splat(0),
+        .look_from = .{ 478, 278, -600 },
+        .look_at = .{ 278, 278, 0 },
+        .vfov = 40,
     });
 
     const world = try builder.build(gpa, .list, objects);

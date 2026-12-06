@@ -87,12 +87,12 @@ pub fn main(init: std.process.Init) !void {
             );
             const rotate_y = try builder.append(gpa, .object, .rotate_y, .{
                 .object = box,
-                .bbox = builder.objects.items[box].boundingBox(),
+                .bbox = builder.get(.object, box).boundingBox(),
                 .angle = 15,
             });
             break :blk try builder.append(gpa, .object, .translate, .{
                 .object = rotate_y,
-                .bbox = builder.objects.items[rotate_y].boundingBox(),
+                .bbox = builder.get(.object, rotate_y).boundingBox(),
                 .offset = .{ 265, 0, 295 },
             });
         },
@@ -126,7 +126,10 @@ pub fn main(init: std.process.Init) !void {
         .samples_per_pixel = options.samples_per_pixel,
         .image_width = options.image_width,
         .aspect_ratio = 1.0,
-        .defocus_angle = 0.6,
+        .background_color = @splat(0),
+        .look_from = .{ 278, 278, -800 },
+        .look_at = .{ 278, 278, 0 },
+        .vfov = 40,
     });
 
     const world = try builder.build(gpa, .list, objects);

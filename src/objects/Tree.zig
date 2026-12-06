@@ -1,5 +1,4 @@
 const std = @import("std");
-const List = @import("List.zig");
 const BoundingBox = @import("../BoundingBox.zig");
 const Ray = @import("../Ray.zig");
 const Interval = @import("../Interval.zig");
@@ -11,98 +10,111 @@ const Object = World.Object;
 const Self = @This();
 
 pub const Options = struct {
-    gpa: std.mem.Allocator,
     objects: []u32,
     all: []const Object,
+    index_start: u32,
+    node_start: u32,
+    nodes: []Node,
 };
 
-const Node = union(enum) {
-    objects: []u32,
+pub const Node = union(enum) {
+    leaf: struct { start: u32, len: u32 },
     bbox: BoundingBox,
 };
 
 const max_depth = 64;
 
-nodes: []Node,
+bbox: BoundingBox,
+node_start: u32,
 
-pub fn init(options: Options) !Self {
-    const objects = options.objects;
-    const size = 2 * std.math.ceilPowerOfTwoAssert(u32, @intCast(@max(objects.len, 2))) - 1;
+pub fn nodeCount(objects: usize) u32 {
+    return 2 * std.math.ceilPowerOfTwoAssert(u32, @intCast(@max(objects, 2))) - 1;
+}
 
-    var self: Self = .{
-        .nodes = try options.gpa.alloc(Node, size),
+pub fn init(options: Options) Self {
+    @memset(options.nodes, .{ .leaf = .{ .start = 0, .len = 0 } });
+
+    const builder: TreeBuilder = .{
+        .nodes = options.nodes,
+        .all = options.all,
+        .index_start = options.index_start,
     };
+    builder.build(options.objects, 0, 0, 0);
 
-    initTree(&self, objects, options.all, 0, 0);
-
-    return self;
+    return .{
+        .bbox = options.nodes[0].bbox,
+        .node_start = options.node_start,
+    };
 }
 
-fn initTree(
-    self: *Self,
-    objects: []u32,
+const TreeBuilder = struct {
+    nodes: []Node,
     all: []const Object,
-    root: u32,
-    depth: u32,
-) void {
-    if (objects.len == 0) return;
+    index_start: u32,
 
-    var bbox: BoundingBox = .empty;
-    for (objects) |i| {
-        const object = all[i];
-        bbox = .fromBoxes(bbox, object.boundingBox());
+    fn leaf(self: TreeBuilder, offset: usize, len: usize) Node {
+        return .{
+            .leaf = .{
+                .start = self.index_start + @as(u32, @intCast(offset)),
+                .len = @intCast(len),
+            },
+        };
     }
-    self.nodes[root] = .{ .bbox = bbox };
-    const axis = bbox.longestAxis();
 
-    const left_node_idx = 2 * root + 1;
-    const right_node_idx = 2 * root + 2;
+    fn build(
+        self: TreeBuilder,
+        objects: []u32,
+        offset: usize,
+        root: u32,
+        depth: u32,
+    ) void {
+        if (objects.len == 0) return;
 
-    if (depth == max_depth - 1) {
+        var bbox: BoundingBox = .empty;
+        for (objects) |i| {
+            bbox = .fromBoxes(bbox, self.all[i].boundingBox());
+        }
+        self.nodes[root] = .{ .bbox = bbox };
+
+        const left = 2 * root + 1;
+        const right = 2 * root + 2;
         const mid = objects.len / 2;
-        self.nodes[left_node_idx] = .{ .objects = objects[0..mid] };
-        self.nodes[right_node_idx] = .{ .objects = objects[mid..] };
-        return;
+
+        if (depth == max_depth - 1) {
+            self.nodes[left] = self.leaf(offset, mid);
+            self.nodes[right] = self.leaf(offset + mid, objects.len - mid);
+        } else if (objects.len == 1) {
+            self.nodes[left] = self.leaf(offset, 1);
+            self.nodes[right] = self.leaf(offset, 1);
+        } else if (objects.len == 2) {
+            self.nodes[left] = self.leaf(offset, 1);
+            self.nodes[right] = self.leaf(offset + 1, 1);
+        } else {
+            std.sort.pdq(u32, objects, SortContext{
+                .axis = bbox.longestAxis(),
+                .all = self.all,
+            }, compare);
+
+            self.build(objects[0..mid], offset, left, depth + 1);
+            self.build(objects[mid..], offset + mid, right, depth + 1);
+        }
     }
-
-    if (objects.len == 1) {
-        self.nodes[left_node_idx] = .{ .objects = objects[0..1] };
-        self.nodes[right_node_idx] = .{ .objects = objects[0..1] };
-    } else if (objects.len == 2) {
-        self.nodes[left_node_idx] = .{ .objects = objects[0..1] };
-        self.nodes[right_node_idx] = .{ .objects = objects[1..] };
-    } else {
-        std.sort.pdq(u32, objects, SortContext{
-            .axis = axis,
-            .all = all,
-        }, compareTree);
-
-        const mid = objects.len / 2;
-        self.initTree(objects[0..mid], all, left_node_idx, depth + 1);
-
-        self.initTree(objects[mid..], all, right_node_idx, depth + 1);
-    }
-}
+};
 
 const SortContext = struct {
     axis: u32,
     all: []const Object,
 };
 
-fn compareTree(ctx: SortContext, a: u32, b: u32) bool {
-    const lhs = ctx.all[a];
-    const rhs = ctx.all[b];
-    const l_axis_interval = lhs.boundingBox().axisInterval(ctx.axis);
-    const r_axis_interval = rhs.boundingBox().axisInterval(ctx.axis);
-
-    return l_axis_interval.min < r_axis_interval.min;
+fn compare(ctx: SortContext, a: u32, b: u32) bool {
+    const l = ctx.all[a].boundingBox().axisInterval(ctx.axis);
+    const r = ctx.all[b].boundingBox().axisInterval(ctx.axis);
+    return l.min < r.min;
 }
 
 pub fn boundingBox(self: Self) BoundingBox {
-    return self.nodes[0].bbox;
+    return self.bbox;
 }
-
-const StackNode = struct { node: Node, idx: u32 };
 
 pub fn hit(
     self: Self,
@@ -112,34 +124,31 @@ pub fn hit(
     ray: Ray,
     ray_t: Interval,
 ) ?Hit {
-    var buffer: [max_depth]StackNode = undefined;
-    var stack: std.ArrayList(StackNode) = .initBuffer(&buffer);
-    stack.appendAssumeCapacity(.{ .node = self.nodes[0], .idx = 0 });
+    var stack: [max_depth + 1]u32 = undefined;
+    var top: u32 = 0;
+    stack[top] = 0;
+    top += 1;
 
     var closest = ray_t.max;
     var record: ?Hit = null;
 
-    while (stack.pop()) |node| {
-        switch (node.node) {
+    while (top > 0) {
+        top -= 1;
+        const idx = stack[top];
+
+        switch (world.get(.tree_node, self.node_start + idx).*) {
             .bbox => |b| {
                 if (!b.hit(ray, .{ .min = ray_t.min, .max = closest })) continue;
 
-                const left_node_idx = 2 * node.idx + 1;
-                const right_node_idx = 2 * node.idx + 2;
-
-                stack.appendAssumeCapacity(.{
-                    .node = self.nodes[right_node_idx],
-                    .idx = right_node_idx,
-                });
-                stack.appendAssumeCapacity(.{
-                    .node = self.nodes[left_node_idx],
-                    .idx = left_node_idx,
-                });
+                stack[top] = 2 * idx + 2;
+                stack[top + 1] = 2 * idx + 1;
+                top += 2;
             },
-            .objects => |obj_ids| {
-                for (obj_ids) |obj| {
+            .leaf => |l| {
+                var i: u32 = 0;
+                while (i < l.len) : (i += 1) {
                     if (world.hit(
-                        obj,
+                        world.get(.index, l.start + i).*,
                         depth + 1,
                         rand,
                         ray,
@@ -154,8 +163,4 @@ pub fn hit(
     }
 
     return record;
-}
-
-pub fn deinit(self: Self, gpa: std.mem.Allocator) void {
-    gpa.free(self.nodes);
 }
