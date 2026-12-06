@@ -118,60 +118,80 @@ pub fn sample(self: Self, world: World, rand: anytype, col: u32, row: u32) Color
     return pixel_color * @as(Vec3, @splat(self.pixel_samples_scale));
 }
 
-fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
-    if (depth <= 0) return .{ 0, 0, 0 };
+fn rayColor(
+    self: Self,
+    rand: anytype,
+    initial_ray: Ray,
+    world: World,
+    max_depth: u32,
+) Color {
+    var result: Color = @splat(0);
+    var throughput: Color = @splat(1);
+    var r = initial_ray;
 
-    const rec = world.hit(
-        world.root,
-        0,
-        rand,
-        r,
-        .{ .min = 0.001, .max = std.math.inf(vec.Float) },
-    ) orelse return self.background_color;
+    var depth = max_depth;
+    while (depth > 0) : (depth -= 1) {
+        const rec = world.hit(
+            world.root,
+            0,
+            rand,
+            r,
+            .{ .min = 0.001, .max = std.math.inf(vec.Float) },
+        ) orelse {
+            result += throughput * self.background_color;
+            break;
+        };
 
-    const color_from_emission = world.emit(rec.mat, 0, r, rec);
+        const color_from_emission = world.emit(rec.mat, 0, r, rec);
 
-    const srec = world.scatter(rec.mat, 0, rand, r, rec) orelse
-        return color_from_emission;
+        const srec = world.scatter(rec.mat, 0, rand, r, rec) orelse {
+            result += throughput * color_from_emission;
+            break;
+        };
 
-    return switch (srec.behaviour) {
-        .specular => |s| srec.attenuation *
-            self.rayColor(rand, s.ray, world, depth - 1),
-        .diffuse => |s| blk: {
-            const has_lights = world.lights.len > 1;
+        switch (srec.behaviour) {
+            .specular => |s| {
+                throughput *= srec.attenuation;
+                r = s.ray;
+            },
+            .diffuse => |s| {
+                result += throughput * color_from_emission;
 
-            const p0: ProbDistribFn = .{
-                .object = .{
-                    .object = world.root_light,
-                    .origin = rec.p,
-                },
-            };
-            const mix: pdf.Mix = .{ .p0 = p0, .p1 = s.pdf };
+                const has_lights = world.lights.len > 1;
 
-            const scattered: Ray = .init(
-                rec.p,
-                if (has_lights)
-                    mix.generate(world, 0, rand)
+                const p0: ProbDistribFn = .{
+                    .object = .{
+                        .object = world.root_light,
+                        .origin = rec.p,
+                    },
+                };
+                const mix: pdf.Mix = .{ .p0 = p0, .p1 = s.pdf };
+
+                const scattered: Ray = .init(
+                    rec.p,
+                    if (has_lights)
+                        mix.generate(world, 0, rand)
+                    else
+                        s.pdf.generate(world, 0, rand),
+                    r.time,
+                );
+                const pdf_value = if (has_lights)
+                    mix.value(world, 0, rand, scattered.direction)
                 else
-                    s.pdf.generate(world, 0, rand),
-                r.time,
-            );
-            const pdf_value = if (has_lights)
-                mix.value(world, 0, rand, scattered.direction)
-            else
-                s.pdf.value(world, 0, rand, scattered.direction);
-            if (pdf_value < 1e-6) break :blk color_from_emission;
+                    s.pdf.value(world, 0, rand, scattered.direction);
+                if (pdf_value < 1e-6) break;
 
-            const scattering_pdf = world.scatteringPDF(rec.mat, 0, rand, r, rec, scattered);
+                const scattering_pdf = world.scatteringPDF(rec.mat, 0, rand, r, rec, scattered);
 
-            const color_from_scatter = srec.attenuation *
-                @as(vec.Vec3, @splat(scattering_pdf)) *
-                self.rayColor(rand, scattered, world, depth - 1) /
-                @as(vec.Vec3, @splat(pdf_value));
+                throughput *= srec.attenuation *
+                    @as(Vec3, @splat(scattering_pdf)) /
+                    @as(Vec3, @splat(pdf_value));
+                r = scattered;
+            },
+        }
+    }
 
-            break :blk color_from_emission + color_from_scatter;
-        },
-    };
+    return result;
 }
 
 fn getRay(self: Self, rand: anytype, i: u32, j: u32, s_i: u32, s_j: u32) Ray {
