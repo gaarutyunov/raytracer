@@ -35,7 +35,14 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(
+    self: Self,
+    _: anytype,
+    comptime _: u32,
+    _: anytype,
+    ray: Ray,
+    ray_t: Interval,
+) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 

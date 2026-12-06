@@ -1,3 +1,4 @@
+const std = @import("std");
 const Interval = @import("Interval.zig");
 const vec = @import("vec.zig");
 const Point3 = vec.Point3;
@@ -5,26 +6,19 @@ const Ray = @import("Ray.zig");
 
 const Self = @This();
 
-x: Interval,
-y: Interval,
-z: Interval,
+min: vec.Vec3,
+max: vec.Vec3,
 
-pub const empty: Self = .{ .x = .empty, .y = .empty, .z = .empty };
+pub const empty: Self = .{
+    .min = @splat(std.math.inf(vec.Float)),
+    .max = @splat(-std.math.inf(vec.Float)),
+};
 
 pub fn fromPoints(a: Point3, b: Point3) Self {
+    const pred = a <= b;
     const self: Self = .{
-        .x = if (a[0] <= b[0])
-            .{ .min = a[0], .max = b[0] }
-        else
-            .{ .max = a[0], .min = b[0] },
-        .y = if (a[1] <= b[1])
-            .{ .min = a[1], .max = b[1] }
-        else
-            .{ .max = a[1], .min = b[1] },
-        .z = if (a[2] <= b[2])
-            .{ .min = a[2], .max = b[2] }
-        else
-            .{ .max = a[2], .min = b[2] },
+        .min = @select(vec.Float, pred, a, b),
+        .max = @select(vec.Float, pred, b, a),
     };
 
     return self.addPadding();
@@ -32,68 +26,60 @@ pub fn fromPoints(a: Point3, b: Point3) Self {
 
 pub fn fromBoxes(a: Self, b: Self) Self {
     const self: Self = .{
-        .x = .fromIntervals(a.x, b.x),
-        .y = .fromIntervals(a.y, b.y),
-        .z = .fromIntervals(a.z, b.z),
+        .min = @select(vec.Float, a.min <= b.min, a.min, b.min),
+        .max = @select(vec.Float, a.max >= b.max, a.max, b.max),
     };
 
     return self.addPadding();
 }
 
 fn addPadding(self: Self) Self {
-    const delta = 0.001;
+    const delta: vec.Vec3 = @splat(0.001);
+    const size = self.max - self.min;
+    const pred = size < delta;
+
     return .{
-        .x = if (self.x.size() < delta) self.x.expand(delta) else self.x,
-        .y = if (self.y.size() < delta) self.y.expand(delta) else self.y,
-        .z = if (self.z.size() < delta) self.z.expand(delta) else self.z,
+        .min = @select(vec.Float, pred, self.min - delta, self.min),
+        .max = @select(vec.Float, pred, self.max + delta, self.max),
     };
 }
 
 pub fn addOffset(self: Self, offset: vec.Vec3) Self {
     return .{
-        .x = self.x.addOffset(offset[0]),
-        .y = self.y.addOffset(offset[1]),
-        .z = self.z.addOffset(offset[2]),
+        .min = self.min + offset,
+        .max = self.max + offset,
     };
 }
 
 pub fn hit(self: Self, ray: Ray, ray_t: Interval) bool {
-    var ray_t_ = ray_t;
+    const t0 = (self.min - ray.origin) / ray.direction;
+    const t1 = (self.max - ray.origin) / ray.direction;
 
-    inline for (0..3) |axis| {
-        const ax = self.axisInterval(axis);
-        const adinv = 1.0 / ray.direction[axis];
+    const t_near = @min(t0, t1);
+    const t_far = @max(t0, t1);
 
-        const t0 = (ax.min - ray.origin[axis]) * adinv;
-        const t1 = (ax.max - ray.origin[axis]) * adinv;
+    const enter = @max(@reduce(.Max, t_near), ray_t.min);
+    const exit = @min(@reduce(.Min, t_far), ray_t.max);
 
-        if (t0 < t1) {
-            if (t0 > ray_t_.min) ray_t_.min = t0;
-            if (t1 < ray_t_.max) ray_t_.max = t1;
-        } else {
-            if (t1 > ray_t_.min) ray_t_.min = t1;
-            if (t0 < ray_t_.max) ray_t_.max = t0;
-        }
-
-        if (ray_t_.max <= ray_t_.min) return false;
-    }
-
-    return true;
+    return enter < exit;
 }
 
 pub fn axisInterval(self: Self, axis: u32) Interval {
-    return switch (axis) {
-        0 => self.x,
-        1 => self.y,
-        2 => self.z,
-        else => unreachable,
-    };
+    const min: [3]vec.Float = self.min;
+    const max: [3]vec.Float = self.max;
+
+    return .{ .min = min[axis], .max = max[axis] };
 }
 
 pub fn longestAxis(self: Self) u32 {
-    if (self.x.size() > self.y.size()) {
-        return if (self.x.size() > self.z.size()) 0 else 2;
+    const size = self.max - self.min;
+    const x = size[0];
+    const y = size[1];
+    const z = size[2];
+
+    if (x > y) {
+        return if (x > z) 0 else 2;
     }
 
-    return if (self.y.size() > self.z.size()) 1 else 2;
+    return if (y > z) 1 else 2;
 }

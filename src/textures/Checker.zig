@@ -22,13 +22,13 @@ pub fn init(options: Options) !@This() {
     };
 }
 
-pub fn color(self: @This(), world: World, rec: Hit) vec.Color {
+pub fn color(self: @This(), world: World, comptime depth: u32, rec: Hit) vec.Color {
     const iu: i64 = @trunc(@floor(rec.u * 2.0 / self.scale));
     const iv: i64 = @trunc(@floor(rec.v / self.scale));
     const is_even = @mod(iu + iv, 2) == 0;
 
     return if (is_even)
-        world.color(self.even, rec)
+        world.color(self.even, depth + 1, rec)
     else
-        world.color(self.odd, rec);
+        world.color(self.odd, depth + 1, rec);
 }

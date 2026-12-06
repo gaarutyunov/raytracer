@@ -33,7 +33,7 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.plane.boundingBox();
 }
 
-pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, _: anytype, comptime _: u32, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
     var rec, const alpha, const beta =
         self.plane.hit(ray, ray_t) orelse return null;
 
@@ -45,11 +45,12 @@ pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
 pub fn pdfValue(
     self: Self,
     world: World,
+    comptime depth: u32,
     rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
 ) vec.Float {
-    const rec = self.hit(world, rand, .init(origin, direction, 0), .{
+    const rec = self.hit(world, depth + 1, rand, .init(origin, direction, 0), .{
         .min = 0.001,
         .max = std.math.inf(vec.Float),
     }) orelse return 0;
@@ -60,7 +61,13 @@ pub fn pdfValue(
     return distance_squared / (cosine * self.plane.area());
 }
 
-pub fn random(self: Self, _: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
+pub fn random(
+    self: Self,
+    _: World,
+    comptime _: u32,
+    rand: anytype,
+    origin: vec.Point3,
+) vec.Vec3 {
     const p = self.plane.q +
         @as(vec.Vec3, @splat(rand.float(vec.Float))) * self.plane.u +
         @as(vec.Vec3, @splat(rand.float(vec.Float))) * self.plane.v;

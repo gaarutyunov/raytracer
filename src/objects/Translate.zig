@@ -14,9 +14,9 @@ pub const Options = struct {
     bbox: BoundingBox,
 };
 
+bbox: BoundingBox,
 object: u32,
 offset: vec.Vec3,
-bbox: BoundingBox,
 
 pub fn init(options: Options) Self {
     return .{
@@ -26,10 +26,17 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(
+    self: Self,
+    world: World,
+    comptime depth: u32,
+    rand: anytype,
+    ray: Ray,
+    ray_t: Interval,
+) ?Hit {
     const offset_r: Ray = .init(ray.origin - self.offset, ray.direction, ray.time);
 
-    var rec = world.hit(self.object, rand, offset_r, ray_t) orelse return null;
+    var rec = world.hit(self.object, depth + 1, rand, offset_r, ray_t) orelse return null;
 
     rec.p += self.offset;
 

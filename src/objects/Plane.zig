@@ -13,11 +13,11 @@ pub const Options = struct {
     material: u32,
 };
 
+bbox: BoundingBox,
 q: vec.Point3,
 u: vec.Vec3,
 v: vec.Vec3,
 material: u32,
-bbox: BoundingBox,
 
 pub fn init(q: vec.Point3, u: vec.Vec3, v: vec.Vec3, material: u32) Self {
     return .{

@@ -25,12 +25,13 @@ pub const Object = union(enum) {
     pub fn hit(
         self: Object,
         world: World,
+        comptime depth: u32,
         rand: anytype,
         ray: Ray,
         ray_t: Interval,
     ) ?Hit {
         return switch (self) {
-            inline else => |m| m.hit(world, rand, ray, ray_t),
+            inline else => |m| m.hit(world, depth, rand, ray, ray_t),
         };
     }
 
@@ -278,28 +279,40 @@ pub const Builder = struct {
     }
 };
 
+// a hack for GPU to work with recursive calls
+// each comptime param actually creates a separate function
+// therefore vulkan thinks they are different
+// max value is needed to cap possible values becuase uncapped version never compiles
+const max_world_depth = 8;
+
 pub fn hit(
     self: World,
     object_id: u32,
+    comptime depth: u32,
     rand: anytype,
     ray: Ray,
     ray_t: Interval,
 ) ?Hit {
+    if (depth >= max_world_depth) return null;
+
     return switch (self.objects[object_id]) {
-        inline else => |m| m.hit(self, rand, ray, ray_t),
+        inline else => |m| m.hit(self, depth, rand, ray, ray_t),
     };
 }
 
 pub fn pdfValue(
     self: World,
     light_id: u32,
+    comptime depth: u32,
     rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
 ) vec.Float {
+    if (depth >= max_world_depth) return 0;
+
     return switch (self.lights[light_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "pdfValue"))
-            m.pdfValue(self, rand, origin, direction)
+            m.pdfValue(self, depth, rand, origin, direction)
         else
             0,
     };
@@ -308,12 +321,15 @@ pub fn pdfValue(
 pub fn random(
     self: World,
     light_id: u32,
+    comptime depth: u32,
     rand: anytype,
     origin: vec.Point3,
 ) vec.Vec3 {
+    if (depth >= max_world_depth) return .{ 1, 0, 0 };
+
     return switch (self.lights[light_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "random"))
-            m.random(self, rand, origin)
+            m.random(self, depth, rand, origin)
         else
             .{ 1, 0, 0 },
     };
@@ -328,12 +344,15 @@ pub fn boundingBox(self: World, object_id: u32) BoundingBox {
 pub fn emit(
     self: World,
     material_id: u32,
+    comptime depth: u32,
     r_in: Ray,
     rec: Hit,
 ) vec.Color {
+    if (depth >= max_world_depth) return @splat(0);
+
     return switch (self.materials[material_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "emit"))
-            m.emit(self, r_in, rec)
+            m.emit(self, depth, r_in, rec)
         else
             @splat(0),
     };
@@ -342,13 +361,16 @@ pub fn emit(
 pub fn scatter(
     self: World,
     material_id: u32,
+    comptime depth: u32,
     rand: anytype,
     r_in: Ray,
     rec: Hit,
 ) ?Scatter {
+    if (depth >= max_world_depth) return null;
+
     return switch (self.materials[material_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatter"))
-            m.scatter(self, rand, r_in, rec)
+            m.scatter(self, depth, rand, r_in, rec)
         else
             null,
     };
@@ -357,22 +379,27 @@ pub fn scatter(
 pub fn scatteringPDF(
     self: World,
     material_id: u32,
+    comptime depth: u32,
     rand: anytype,
     r_in: Ray,
     rec: Hit,
     scattered: Ray,
 ) vec.Float {
+    if (depth >= max_world_depth) return 0;
+
     return switch (self.materials[material_id]) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatteringPDF"))
-            m.scatteringPDF(self, rand, r_in, rec, scattered)
+            m.scatteringPDF(self, depth, rand, r_in, rec, scattered)
         else
             0,
     };
 }
 
-pub fn color(self: World, texture_id: u32, rec: Hit) vec.Color {
+pub fn color(self: World, texture_id: u32, comptime depth: u32, rec: Hit) vec.Color {
+    if (depth >= max_world_depth) return @splat(0);
+
     return switch (self.textures[texture_id]) {
-        inline else => |m| m.color(self, rec),
+        inline else => |m| m.color(self, depth, rec),
     };
 }
 

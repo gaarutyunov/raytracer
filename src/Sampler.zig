@@ -123,14 +123,15 @@ fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
 
     const rec = world.hit(
         world.root,
+        0,
         rand,
         r,
         .{ .min = 0.001, .max = std.math.inf(vec.Float) },
     ) orelse return self.background_color;
 
-    const color_from_emission = world.emit(rec.mat, r, rec);
+    const color_from_emission = world.emit(rec.mat, 0, r, rec);
 
-    const srec = world.scatter(rec.mat, rand, r, rec) orelse
+    const srec = world.scatter(rec.mat, 0, rand, r, rec) orelse
         return color_from_emission;
 
     return switch (srec.behaviour) {
@@ -150,18 +151,18 @@ fn rayColor(self: Self, rand: anytype, r: Ray, world: World, depth: u32) Color {
             const scattered: Ray = .init(
                 rec.p,
                 if (has_lights)
-                    mix.generate(world, rand)
+                    mix.generate(world, 0, rand)
                 else
-                    s.pdf.generate(world, rand),
+                    s.pdf.generate(world, 0, rand),
                 r.time,
             );
             const pdf_value = if (has_lights)
-                mix.value(world, rand, scattered.direction)
+                mix.value(world, 0, rand, scattered.direction)
             else
-                s.pdf.value(world, rand, scattered.direction);
+                s.pdf.value(world, 0, rand, scattered.direction);
             if (pdf_value < 1e-6) break :blk color_from_emission;
 
-            const scattering_pdf = world.scatteringPDF(rec.mat, rand, r, rec, scattered);
+            const scattering_pdf = world.scatteringPDF(rec.mat, 0, rand, r, rec, scattered);
 
             const color_from_scatter = srec.attenuation *
                 @as(vec.Vec3, @splat(scattering_pdf)) *

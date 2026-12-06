@@ -16,6 +16,7 @@ pub fn init(options: Options) @This() {
 pub fn scatter(
     self: @This(),
     _: anytype,
+    comptime _: u32,
     rand: anytype,
     r_in: Ray,
     rec: Hit,

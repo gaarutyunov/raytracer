@@ -19,10 +19,10 @@ const Vec1 = @Vector(1, vec.Float);
 const Vec4 = @Vector(4, vec.Float);
 const Vec6 = @Vector(6, vec.Float);
 
+bbox: BoundingBox,
 object: u32,
 cos_theta: vec.Float,
 sin_theta: vec.Float,
-bbox: BoundingBox,
 
 pub fn init(options: Options) Self {
     const radians = degreesToRadians(options.angle);
@@ -38,11 +38,9 @@ pub fn init(options: Options) Self {
             inline for (0..2) |k| {
                 const tester = blk: {
                     const ijk: vec.Vec3 = .{ i, j, k };
-                    const max_: vec.Vec3 = .{ bbox.x.max, bbox.y.max, bbox.z.max };
-                    const min_: vec.Vec3 = .{ bbox.x.min, bbox.y.min, bbox.z.min };
                     const one: vec.Vec3 = @splat(1);
 
-                    const xyz = ijk * max_ + (one - ijk) * min_;
+                    const xyz = ijk * bbox.max + (one - ijk) * bbox.min;
 
                     const multipliers: Vec6 = .{
                         cos_theta,
@@ -74,7 +72,7 @@ pub fn init(options: Options) Self {
     };
 }
 
-pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(self: Self, world: World, comptime depth: u32, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
     const multipliers: Vec6 = .{
         self.cos_theta,
         self.sin_theta,
@@ -95,7 +93,13 @@ pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?
         break :blk .init(da[0..3].*, da[3..].*, ray.time);
     };
 
-    var rec = world.hit(self.object, rand, rotated_ray, ray_t) orelse return null;
+    var rec = world.hit(
+        self.object,
+        depth + 1,
+        rand,
+        rotated_ray,
+        ray_t,
+    ) orelse return null;
 
     rec.p, rec.normal = blk: {
         const a: Vec6 = @shuffle(vec.Float, multipliers, undefined, [_]i32{ 0, 5, 3, 0, 5, 3 });

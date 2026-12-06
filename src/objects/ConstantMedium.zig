@@ -15,10 +15,10 @@ pub const Options = struct {
     material: u32,
 };
 
-boundary: u32,
 bbox: BoundingBox,
-neg_inv_density: vec.Float,
+boundary: u32,
 material: u32,
+neg_inv_density: vec.Float,
 
 pub fn init(options: Options) Self {
     return .{
@@ -33,10 +33,24 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, world: World, rand: anytype, ray: Ray, ray_t: Interval) ?Hit {
-    var rec1 = world.hit(self.boundary, rand, ray, .universe) orelse return null;
+pub fn hit(
+    self: Self,
+    world: World,
+    comptime depth: u32,
+    rand: anytype,
+    ray: Ray,
+    ray_t: Interval,
+) ?Hit {
+    var rec1 = world.hit(
+        self.boundary,
+        depth + 1,
+        rand,
+        ray,
+        .universe,
+    ) orelse return null;
     var rec2 = world.hit(
         self.boundary,
+        depth + 1,
         rand,
         ray,
         .{ .min = rec1.t + 0.0001, .max = std.math.inf(vec.Float) },

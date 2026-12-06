@@ -107,6 +107,7 @@ const StackNode = struct { node: Node, idx: u32 };
 pub fn hit(
     self: Self,
     world: World,
+    comptime depth: u32,
     rand: anytype,
     ray: Ray,
     ray_t: Interval,
@@ -139,6 +140,7 @@ pub fn hit(
                 for (obj_ids) |obj| {
                     if (world.hit(
                         obj,
+                        depth + 1,
                         rand,
                         ray,
                         .{ .min = ray_t.min, .max = closest },

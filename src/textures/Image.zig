@@ -21,7 +21,7 @@ pub fn init(options: Options) !@This() {
     };
 }
 
-pub fn color(self: @This(), _: World, rec: Hit) vec.Color {
+pub fn color(self: @This(), _: World, comptime _: u32, rec: Hit) vec.Color {
     const interval: Interval = .{ .min = 0, .max = 1 };
     const u_ = interval.clamp(rec.u);
     const v_ = 1.0 - interval.clamp(rec.v);

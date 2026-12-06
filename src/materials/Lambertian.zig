@@ -18,6 +18,7 @@ pub fn init(opts: Options) @This() {
 pub fn scatter(
     self: @This(),
     world: World,
+    comptime depth: u32,
     _: anytype,
     _: Ray,
     rec: Hit,
@@ -32,13 +33,14 @@ pub fn scatter(
                 },
             },
         },
-        .attenuation = world.color(self.texture, rec),
+        .attenuation = world.color(self.texture, depth + 1, rec),
     };
 }
 
 pub fn scatteringPDF(
     _: @This(),
     _: World,
+    comptime _: u32,
     _: anytype,
     _: Ray,
     rec: Hit,

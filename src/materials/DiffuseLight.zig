@@ -17,9 +17,10 @@ pub fn init(opts: Options) @This() {
 pub fn emit(
     self: @This(),
     world: World,
+    comptime depth: u32,
     _: Ray,
     rec: Hit,
 ) vec.Color {
     if (!rec.front_face) return @splat(0);
-    return world.color(self.texture, rec);
+    return world.color(self.texture, depth + 1, rec);
 }

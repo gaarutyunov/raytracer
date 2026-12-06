@@ -25,10 +25,10 @@ pub const Options = union(enum) {
     },
 };
 
+bbox: BoundingBox,
 center: Ray,
 radius: vec.Float,
 material: u32,
-bbox: BoundingBox,
 
 pub fn init(options: Options) !Self {
     return switch (options) {
@@ -61,7 +61,14 @@ pub fn boundingBox(self: Self) BoundingBox {
     return self.bbox;
 }
 
-pub fn hit(self: Self, _: anytype, _: anytype, ray: Ray, ray_t: Interval) ?Hit {
+pub fn hit(
+    self: Self,
+    _: anytype,
+    comptime _: u32,
+    _: anytype,
+    ray: Ray,
+    ray_t: Interval,
+) ?Hit {
     const current_center = self.center.at(ray.time);
     const oc: Vec3 = current_center - ray.origin;
     const a = vec.dot(ray.direction, ray.direction);
@@ -108,11 +115,12 @@ fn pointToUV(p: Point3) struct { vec.Float, vec.Float } {
 pub fn pdfValue(
     self: Self,
     world: World,
+    comptime depth: u32,
     rand: anytype,
     origin: vec.Point3,
     direction: vec.Vec3,
 ) vec.Float {
-    _ = self.hit(world, rand, .init(origin, direction, 0), .{
+    _ = self.hit(world, depth, rand, .init(origin, direction, 0), .{
         .min = 0.001,
         .max = std.math.inf(vec.Float),
     }) orelse return 0;
@@ -129,7 +137,13 @@ pub fn pdfValue(
     return 1 / solid_angle;
 }
 
-pub fn random(self: Self, _: World, rand: anytype, origin: vec.Point3) vec.Vec3 {
+pub fn random(
+    self: Self,
+    _: World,
+    comptime _: u32,
+    rand: anytype,
+    origin: vec.Point3,
+) vec.Vec3 {
     const direction = self.center.at(0) - origin;
     const distance_squared = vec.dot(direction, direction);
     // return uniform if less then radius ^ 2
