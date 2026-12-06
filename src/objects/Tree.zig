@@ -136,7 +136,7 @@ pub fn hit(
         top -= 1;
         const idx = stack[top];
 
-        switch (world.get(.tree_node, self.node_start + idx).*) {
+        switch (world.get(.tree_node, self.node_start + idx)) {
             .bbox => |b| {
                 if (!b.hit(ray, .{ .min = ray_t.min, .max = closest })) continue;
 
@@ -148,7 +148,7 @@ pub fn hit(
                 var i: u32 = 0;
                 while (i < l.len) : (i += 1) {
                     if (world.hit(
-                        world.get(.index, l.start + i).*,
+                        world.get(.index, l.start + i),
                         depth + 1,
                         rand,
                         ray,

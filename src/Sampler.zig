@@ -157,7 +157,7 @@ fn rayColor(
             .diffuse => |s| {
                 result += throughput * color_from_emission;
 
-                const has_lights = world.data.light.len > 1;
+                const has_lights = world.len(.light) > 0;
 
                 const p0: ProbDistribFn = .{
                     .object = .{

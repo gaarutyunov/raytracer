@@ -132,7 +132,10 @@ pub fn main(init: std.process.Init) !void {
         .vfov = 40,
     });
 
-    const world = try builder.build(gpa, .list, objects);
+    const world = try builder.build(.{
+        .gpa = gpa,
+        .root_objects = objects,
+    });
 
     try cpu.render(world, .{
         .io = io,

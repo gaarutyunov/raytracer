@@ -8,4 +8,6 @@ pub fn main(init: std.process.Init) !void {
 
 test main {
     _ = @import("vec.zig");
+    _ = @import("record.zig");
+    _ = @import("World.zig");
 }

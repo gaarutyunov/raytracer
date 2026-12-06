@@ -38,7 +38,7 @@ pub fn boundingBox(self: Self) BoundingBox {
 }
 
 fn object(self: Self, world: World, i: u32) u32 {
-    return world.get(.index, self.start + i).*;
+    return world.get(.index, self.start + i);
 }
 
 pub fn hit(

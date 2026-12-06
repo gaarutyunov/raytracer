@@ -1,10 +1,7 @@
 const std = @import("std");
 const Interval = @import("Interval.zig");
 
-pub const Float = switch (@import("config").float) {
-    .f32 => f32,
-    .f64 => f64,
-};
+pub const Float = f32;
 
 pub const Vec3 = @Vector(3, Float);
 pub const Point3 = Vec3;

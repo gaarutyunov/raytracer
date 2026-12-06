@@ -125,7 +125,10 @@ pub fn main(init: std.process.Init) !void {
         .defocus_angle = 0.6,
     });
 
-    const world = try builder.build(gpa, .tree, &.{});
+    const world = try builder.build(.{
+        .gpa = gpa,
+        .root_kind = .tree,
+    });
 
     try cpu.render(world, .{
         .io = io,

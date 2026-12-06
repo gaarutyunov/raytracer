@@ -1,17 +1,18 @@
 const std = @import("std");
+const zigimg = @import("zigimg");
 const BoundingBox = @import("BoundingBox.zig");
 const Ray = @import("Ray.zig");
 const Interval = @import("Interval.zig");
 const Hit = @import("Hit.zig");
 const Scatter = @import("Scatter.zig");
 const vec = @import("vec.zig");
-const Perlin = @import("noises/Perlin.zig");
+pub const Perlin = @import("noises/Perlin.zig");
 const List = @import("objects/List.zig");
 const Tree = @import("objects/Tree.zig");
 
 const World = @This();
 
-pub const Object = union(enum) {
+pub const Object = union(enum(u32)) {
     sphere: @import("objects/Sphere.zig"),
     quad: @import("objects/Quad.zig"),
     disk: @import("objects/Disk.zig"),
@@ -45,7 +46,7 @@ pub const Object = union(enum) {
     }
 };
 
-pub const Material = union(enum) {
+pub const Material = union(enum(u32)) {
     lambertian: @import("materials/Lambertian.zig"),
     metal: @import("materials/Metal.zig"),
     dielectric: @import("materials/Dielectric.zig"),
@@ -55,7 +56,7 @@ pub const Material = union(enum) {
     pub const init = UnionInit(Material).init;
 };
 
-pub const Texture = union(enum) {
+pub const Texture = union(enum(u32)) {
     solid_color: @import("textures/SolidColor.zig"),
     checker: @import("textures/Checker.zig"),
     image: @import("textures/Image.zig"),
@@ -64,7 +65,7 @@ pub const Texture = union(enum) {
     pub const init = UnionInit(Texture).init;
 };
 
-pub const Noise = union(enum) {
+pub const Noise = union(enum(u32)) {
     perlin: Perlin,
 
     pub const init = UnionInit(Noise).init;
@@ -76,8 +77,9 @@ const Entity = union(enum) {
     material: Material,
     texture: Texture,
     noise: Noise,
-    perlin_table: Perlin.Table,
     index: u32,
+    u32data: u32,
+    f32data: f32,
     tree_node: Tree.Node,
 };
 
@@ -87,8 +89,8 @@ pub fn Element(comptime kind: Kind) type {
     return @FieldType(Entity, @tagName(kind));
 }
 
-fn MapEntity(comptime F: fn (type) type) type {
-    const info = @typeInfo(Entity).@"union";
+fn Map(comptime U: type, comptime F: fn (type) type) type {
+    const info = @typeInfo(U).@"union";
     var types: [info.field_types.len]type = undefined;
     for (&types, info.field_types) |*t, T| t.* = F(T);
     return @Struct(.auto, null, info.field_names, &types, &@splat(.{}));
@@ -102,15 +104,35 @@ fn ArrayList(comptime T: type) type {
     return std.ArrayList(T);
 }
 
-pub const Slices = MapEntity(ConstSlice);
-pub const Lists = MapEntity(ArrayList);
+pub const Slices = Map(Entity, ConstSlice);
+pub const Lists = Map(Entity, ArrayList);
 
 root: u32,
 root_light: u32,
-data: Slices,
+data: union(enum(u32)) {
+    cpu: Slices,
+    gpu: void,
+},
 
-pub inline fn get(self: World, comptime kind: Kind, id: u32) *const Element(kind) {
-    return &@field(self.data, @tagName(kind))[id];
+pub inline fn len(self: World, comptime kind: Kind) usize {
+    return switch (self.data) {
+        .cpu => |data| @field(data, @tagName(kind)).len,
+        .gpu => unreachable,
+    };
+}
+
+pub inline fn get(self: World, comptime kind: Kind, id: u32) Element(kind) {
+    return switch (self.data) {
+        .cpu => |data| @field(data, @tagName(kind))[id],
+        .gpu => unreachable,
+    };
+}
+
+pub inline fn getRange(self: World, comptime kind: Kind, from: u32, to: u32) []const Element(kind) {
+    return switch (self.data) {
+        .cpu => |data| @field(data, @tagName(kind))[from..to],
+        .gpu => unreachable,
+    };
 }
 
 pub const Builder = struct {
@@ -118,8 +140,9 @@ pub const Builder = struct {
 
     fn defaultSize(kind: Kind) u32 {
         return switch (kind) {
-            .light, .noise, .perlin_table => 10,
+            .light, .noise => 10,
             .object, .material, .texture, .index, .tree_node => 1000,
+            .f32data, .u32data => 10000,
         };
     }
 
@@ -162,6 +185,20 @@ pub const Builder = struct {
         const l = self.list(kind);
         try l.append(gpa, value);
         return @intCast(l.items.len - 1);
+    }
+
+    pub fn appendSlice(
+        self: *Builder,
+        gpa: std.mem.Allocator,
+        comptime kind: Kind,
+        objects: []const Element(kind),
+    ) !u32 {
+        const l = self.list(kind);
+        const start: u32 = @intCast(l.items.len);
+
+        try l.appendSlice(gpa, objects);
+
+        return start;
     }
 
     pub fn appendBox(
@@ -221,6 +258,40 @@ pub const Builder = struct {
         return self.appendList(gpa, .object, &objects);
     }
 
+    const Image = struct {
+        width: u32,
+        height: u32,
+        data: u32,
+    };
+
+    pub fn appendImage(
+        self: *Builder,
+        gpa: std.mem.Allocator,
+        data: []const u8, // file bytes not path
+    ) !Image {
+        var image: zigimg.Image = try .fromMemory(gpa, data);
+        defer image.deinit(gpa);
+
+        return switch (image.pixels) {
+            .rgb24 => |pixels| blk: {
+                var image_data: []f32 = try gpa.alloc(f32, image.width * image.height * 3);
+                defer gpa.free(image_data);
+                for (pixels, 0..) |pixel, i| {
+                    const c = pixel.to.color(zigimg.color.Colorf32);
+                    image_data[i * 3] = c.r;
+                    image_data[i * 3 + 1] = c.g;
+                    image_data[i * 3 + 2] = c.b;
+                }
+                break :blk .{
+                    .data = try self.appendSlice(gpa, .f32data, image_data),
+                    .width = @intCast(image.width),
+                    .height = @intCast(image.height),
+                };
+            },
+            else => error.UnsupportedFormat,
+        };
+    }
+
     pub fn appendList(
         self: *Builder,
         gpa: std.mem.Allocator,
@@ -258,41 +329,56 @@ pub const Builder = struct {
         return self.appendValue(gpa, .object, .{ .tree = tree });
     }
 
-    pub fn build(
-        self: *Builder,
+    const Options = struct {
         gpa: std.mem.Allocator,
-        root: enum { tree, list },
-        idx: []u32,
-    ) !World {
-        var w: World = .{
-            .root = undefined,
-            .root_light = 0,
-            .data = undefined,
-        };
+        comptime device: std.meta.Tag(@FieldType(World, "data")) = .cpu,
+        root_kind: enum { list, tree } = .list,
+        root_objects: []u32 = &.{},
+    };
 
-        const object_indexes = if (idx.len == 0)
+    pub fn build(self: *Builder, options: Options) !World {
+        const gpa = options.gpa;
+        const device = options.device;
+        const root_kind = options.root_kind;
+        const root_objects = options.root_objects;
+
+        var root_light: u32 = 0;
+
+        const object_indexes = if (root_objects.len == 0)
             try allIndexes(gpa, self.lists.object.items.len)
         else
-            idx;
-        w.root = switch (root) {
+            root_objects;
+        const root = switch (root_kind) {
             .tree => try self.appendTree(gpa, object_indexes),
             .list => try self.appendList(gpa, .object, object_indexes),
         };
+        gpa.free(object_indexes);
 
         if (self.lists.light.items.len > 0) {
             const indexes = try allIndexes(gpa, self.lists.light.items.len);
-            w.root_light = try self.appendList(gpa, .light, indexes);
+            root_light = try self.appendList(gpa, .light, indexes);
+            gpa.free(indexes);
         }
 
-        inline for (comptime std.enums.values(Kind)) |kind| {
-            @field(w.data, @tagName(kind)) = try self.list(kind).toOwnedSlice(gpa);
-        }
+        return .{
+            .root_light = root_light,
+            .root = root,
+            .data = switch (device) {
+                .cpu => blk: {
+                    var data: Slices = undefined;
+                    inline for (comptime std.enums.values(Kind)) |kind| {
+                        @field(data, @tagName(kind)) = try self.list(kind).toOwnedSlice(gpa);
+                    }
 
-        return w;
+                    break :blk @unionInit(@FieldType(World, "data"), @tagName(device), data);
+                },
+                .gpu => unreachable,
+            },
+        };
     }
 
-    fn allIndexes(gpa: std.mem.Allocator, len: usize) ![]u32 {
-        const idxs = try gpa.alloc(u32, len);
+    fn allIndexes(gpa: std.mem.Allocator, length: usize) ![]u32 {
+        const idxs = try gpa.alloc(u32, length);
         for (idxs, 0..) |*v, i| v.* = @intCast(i);
         return idxs;
     }
@@ -314,7 +400,7 @@ pub fn hit(
 ) ?Hit {
     if (depth >= max_world_depth) return null;
 
-    return switch (self.get(.object, object_id).*) {
+    return switch (self.get(.object, object_id)) {
         inline else => |m| m.hit(self, depth, rand, ray, ray_t),
     };
 }
@@ -329,7 +415,7 @@ pub fn pdfValue(
 ) vec.Float {
     if (depth >= max_world_depth) return 0;
 
-    return switch (self.get(.light, light_id).*) {
+    return switch (self.get(.light, light_id)) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "pdfValue"))
             m.pdfValue(self, depth, rand, origin, direction)
         else
@@ -346,7 +432,7 @@ pub fn random(
 ) vec.Vec3 {
     if (depth >= max_world_depth) return .{ 1, 0, 0 };
 
-    return switch (self.get(.light, light_id).*) {
+    return switch (self.get(.light, light_id)) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "random"))
             m.random(self, depth, rand, origin)
         else
@@ -355,7 +441,7 @@ pub fn random(
 }
 
 pub fn boundingBox(self: World, object_id: u32) BoundingBox {
-    return switch (self.get(.object, object_id).*) {
+    return switch (self.get(.object, object_id)) {
         inline else => |m| m.boundingBox(),
     };
 }
@@ -369,7 +455,7 @@ pub fn emit(
 ) vec.Color {
     if (depth >= max_world_depth) return @splat(0);
 
-    return switch (self.get(.material, material_id).*) {
+    return switch (self.get(.material, material_id)) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "emit"))
             m.emit(self, depth, r_in, rec)
         else
@@ -387,7 +473,7 @@ pub fn scatter(
 ) ?Scatter {
     if (depth >= max_world_depth) return null;
 
-    return switch (self.get(.material, material_id).*) {
+    return switch (self.get(.material, material_id)) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatter"))
             m.scatter(self, depth, rand, r_in, rec)
         else
@@ -406,7 +492,7 @@ pub fn scatteringPDF(
 ) vec.Float {
     if (depth >= max_world_depth) return 0;
 
-    return switch (self.get(.material, material_id).*) {
+    return switch (self.get(.material, material_id)) {
         inline else => |m| if (std.meta.hasFn(@TypeOf(m), "scatteringPDF"))
             m.scatteringPDF(self, depth, rand, r_in, rec, scattered)
         else
@@ -417,13 +503,13 @@ pub fn scatteringPDF(
 pub fn color(self: World, texture_id: u32, comptime depth: u32, rec: Hit) vec.Color {
     if (depth >= max_world_depth) return @splat(0);
 
-    return switch (self.get(.texture, texture_id).*) {
+    return switch (self.get(.texture, texture_id)) {
         inline else => |m| m.color(self, depth, rec),
     };
 }
 
 pub fn generate(self: World, noise_id: u32, p: vec.Point3) vec.Float {
-    return switch (self.get(.noise, noise_id).*) {
+    return switch (self.get(.noise, noise_id)) {
         inline else => |n| n.generate(self, p),
     };
 }
@@ -444,7 +530,10 @@ pub fn turbulence(self: World, noise_id: u32, p: vec.Point3, comptime depth: u32
 
 pub fn deinit(self: World, gpa: std.mem.Allocator) void {
     inline for (comptime std.enums.values(Kind)) |kind| {
-        gpa.free(@field(self.data, @tagName(kind)));
+        switch (self.data) {
+            .cpu => |data| gpa.free(@field(data, @tagName(kind))),
+            .gpu => unreachable,
+        }
     }
 }
 
@@ -460,4 +549,30 @@ fn UnionInit(comptime Union: type) type {
             return @unionInit(Union, @tagName(kind), v);
         }
     };
+}
+
+test "build" {
+    const gpa = std.testing.allocator;
+
+    var builder: Builder = try .init(gpa, .{});
+
+    const object_id = try builder.append(gpa, .object, .sphere, .{
+        .static = .{
+            .center = .{ 0, 1, 0 },
+            .radius = 1.0,
+            .material = try builder.append(gpa, .material, .dielectric, .{
+                .refraction_index = 1.5,
+            }),
+        },
+    });
+
+    const world = try builder.build(.{
+        .gpa = gpa,
+    });
+    defer world.deinit(gpa);
+
+    try std.testing.expectEqual(2, world.len(.object));
+    try std.testing.expectEqual(1, world.len(.material));
+
+    try std.testing.expectEqual(vec.Point3{ 0, 1, 0 }, world.get(.object, object_id).sphere.center.origin);
 }

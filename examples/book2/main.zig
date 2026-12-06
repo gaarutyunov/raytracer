@@ -110,9 +110,14 @@ pub fn main(init: std.process.Init) !void {
                 .center = .{ 400, 200, 400 },
                 .radius = 100,
                 .material = try builder.append(gpa, .material, .lambertian, .{
-                    .texture = try builder.append(gpa, .texture, .image, .{
-                        .gpa = gpa,
-                        .data = @embedFile("earthmap.jpg"),
+                    .texture = try builder.append(gpa, .texture, .image, blk: {
+                        const image = try builder.appendImage(gpa, @embedFile("earthmap.jpg"));
+
+                        break :blk .{
+                            .width = image.width,
+                            .height = image.height,
+                            .data = image.data,
+                        };
                     }),
                 }),
             },
@@ -123,8 +128,13 @@ pub fn main(init: std.process.Init) !void {
                 .radius = 80,
                 .material = try builder.append(gpa, .material, .lambertian, .{
                     .texture = try builder.append(gpa, .texture, .noise, .{
-                        .generator = try builder.append(gpa, .noise, .perlin, .{
-                            .table = try builder.appendValue(gpa, .perlin_table, .init(rand)),
+                        .generator = try builder.append(gpa, .noise, .perlin, blk: {
+                            const table: World.Perlin.Table = .init(rand);
+
+                            break :blk .{
+                                .randvec = try builder.appendSlice(gpa, .f32data, &table.randvec),
+                                .perm = try builder.appendSlice(gpa, .u32data, &table.perm),
+                            };
                         }),
                         .scale = 0.2,
                     }),
@@ -223,7 +233,10 @@ pub fn main(init: std.process.Init) !void {
         .vfov = 40,
     });
 
-    const world = try builder.build(gpa, .list, objects);
+    const world = try builder.build(.{
+        .gpa = gpa,
+        .root_objects = objects,
+    });
 
     try cpu.render(world, .{
         .io = io,
