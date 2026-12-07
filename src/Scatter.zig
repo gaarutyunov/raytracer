@@ -1,12 +1,12 @@
 const vec = @import("vec.zig");
 const Ray = @import("Ray.zig");
-const ProbDistribFn = @import("pdf.zig").ProbDistribFn;
+const Func = @import("pdf.zig").Func;
 
 attenuation: vec.Color,
 
 behaviour: union(enum) {
     diffuse: struct {
-        pdf: ProbDistribFn,
+        pdf: Func,
     },
     specular: struct {
         ray: Ray,

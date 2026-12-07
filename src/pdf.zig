@@ -3,7 +3,7 @@ const vec = @import("vec.zig");
 const OrthonormalBasis = @import("OrthonormalBasis.zig");
 const World = @import("World.zig");
 
-pub const ProbDistribFn = union(enum) {
+pub const Func = union(enum) {
     sphere: struct {
         pub fn value(
             _: @This(),
@@ -72,7 +72,7 @@ pub const ProbDistribFn = union(enum) {
     },
 
     pub fn value(
-        self: ProbDistribFn,
+        self: Func,
         world: World,
         comptime depth: u32,
         rand: anytype,
@@ -84,7 +84,7 @@ pub const ProbDistribFn = union(enum) {
     }
 
     pub fn generate(
-        self: ProbDistribFn,
+        self: Func,
         world: World,
         comptime depth: u32,
         rand: anytype,
@@ -96,8 +96,8 @@ pub const ProbDistribFn = union(enum) {
 };
 
 pub const Mix = struct {
-    p0: ProbDistribFn,
-    p1: ProbDistribFn,
+    p0: Func,
+    p1: Func,
 
     pub fn value(
         self: @This(),

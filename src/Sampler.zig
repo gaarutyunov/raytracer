@@ -3,7 +3,7 @@ const Ray = @import("Ray.zig");
 const World = @import("World.zig");
 const vec = @import("vec.zig");
 const pdf = @import("pdf.zig");
-const ProbDistribFn = pdf.ProbDistribFn;
+const Func = pdf.Func;
 const Color = vec.Color;
 const Vec3 = vec.Vec3;
 const Point3 = vec.Point3;
@@ -159,7 +159,7 @@ fn rayColor(
 
                 const has_lights = world.len(.light) > 0;
 
-                const p0: ProbDistribFn = .{
+                const p0: Func = .{
                     .object = .{
                         .object = world.root_light,
                         .origin = rec.p,
